@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AuctionMock.in — IPL Mock Auction</title>
+<style>
+:root{--bg:#080d18;--panel:#111a2b;--panel2:#172238;--line:#293650;--gold:#f4b942;--muted:#9aa8bd;--green:#48d597}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#1c2943 0,transparent 34%),var(--bg);color:#f5f7fb;font:15px/1.45 system-ui,Arial,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 4%;border-bottom:1px solid var(--line);background:#090f1ddd;position:sticky;top:0;z-index:2}
+.logo{font-weight:900;letter-spacing:1px;font-size:21px}.logo span{color:var(--gold)}.tag{color:var(--muted);font-size:12px}
+main{max-width:1250px;margin:auto;padding:24px 18px}.hero{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:20px}
+h1{font-size:clamp(25px,4vw,38px);margin:0}.gold{color:var(--gold)}.sub{color:var(--muted);margin-top:5px}
+button,select,input{font:inherit;border-radius:10px;border:1px solid var(--line);padding:10px 13px;background:var(--panel2);color:#fff}
+button{cursor:pointer;font-weight:700}button:hover{filter:brightness(1.15)}button.primary{background:var(--gold);color:#17120a;border:0}button.danger{border-color:#87464b;color:#ff9b9b}
+.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:16px}.panel{background:linear-gradient(145deg,#131e32,#0f1727);border:1px solid var(--line);border-radius:17px;padding:18px;min-width:0}
+.panel h2{font-size:17px;margin:0 0 14px}.player{display:flex;align-items:center;gap:15px;padding:18px;background:linear-gradient(120deg,#263753,#17243a);border:1px solid #43536e;border-radius:14px}
+.avatar{width:68px;height:68px;border-radius:16px;background:#34445e;display:grid;place-items:center;font-size:26px;font-weight:900;color:var(--gold)}
+.pname{font-size:23px;font-weight:850}.meta{color:#b5c1d2;font-size:13px}.price{margin-left:auto;text-align:right}.price strong{font-size:25px;color:var(--gold);display:block}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.stat{background:#0c1423;border:1px solid var(--line);border-radius:12px;padding:12px}.stat small{display:block;color:var(--muted)}.stat b{font-size:20px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.actions button{flex:1}
+.tabs{display:flex;gap:8px;margin:15px 0}.tabs button{flex:1}.tabs .active{border-color:var(--gold);color:var(--gold)}
+.list{display:grid;gap:8px;max-height:310px;overflow:auto}.item{display:flex;justify-content:space-between;gap:10px;padding:10px;background:#0c1423;border:1px solid var(--line);border-radius:10px}
+.chatbox{height:190px;overflow:auto;background:#0a1220;border:1px solid var(--line);border-radius:11px;padding:10px;margin-bottom:9px}.msg{margin:7px 0;overflow-wrap:anywhere}.msg b{color:var(--gold)}.muted{color:var(--muted)}.chatrow{display:flex;gap:7px}.chatrow input{min-width:0;flex:1}
+.teamrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.teamrow label{color:var(--muted)}
+footer{text-align:center;color:#71819a;padding:24px;font-size:12px}
+@media(max-width:780px){.layout{grid-template-columns:1fr}header{padding:14px 18px}.stats{grid-template-columns:repeat(3,1fr)}}
+</style></head>
+<body>
+<header><div><div class="logo">AUCTION<span>MOCK</span>.IN</div><div class="tag">YOUR IPL AUCTION ROOM</div></div><div class="tag">FAN-MADE SIMULATOR</div></header>
+<main>
+<div class="hero"><div><h1>IPL <span class="gold">Mock Auction</span></h1><div class="sub">Build your squad. Manage your purse. Win the auction.</div></div><button id="reset" class="danger">↻ Reset auction</button></div>
+<div class="teamrow"><label for="team">Your franchise</label><select id="team"><option>Chennai Super Kings</option><option>Mumbai Indians</option><option>Royal Challengers Bengaluru</option><option>Kolkata Knight Riders</option><option>Sunrisers Hyderabad</option><option>Rajasthan Royals</option><option>Delhi Capitals</option><option>Punjab Kings</option><option>Gujarat Titans</option><option>Lucknow Super Giants</option></select><span class="muted">Demo purse: ₹125 Cr</span></div>
+<div class="layout">
+<section class="panel"><h2>🔨 Live auction</h2><div class="player"><div class="avatar" id="avatar">VK</div><div><div class="pname" id="pname">Virat Kohli</div><div class="meta" id="pmeta">India · Batter</div><div class="meta" id="pstatus">Set 1 · Marquee</div></div><div class="price"><small class="muted">Current bid</small><strong id="bid">₹2.00 Cr</strong><small id="bidder" class="muted">Base price</small></div></div>
+<div class="stats"><div class="stat"><small>Your purse</small><b id="purse">₹125.00</b></div><div class="stat"><small>Squad size</small><b id="squadcount">0</b></div><div class="stat"><small>Players left</small><b id="left">12</b></div></div>
+<div class="actions"><button class="primary" id="raise">Raise bid +₹0.25 Cr</button><button id="ai">AI bid</button><button id="sold">Buy player</button><button id="pass">Pass</button></div>
+<div class="tabs"><button class="active" data-tab="squad">My squad</button><button data-tab="activity">Auction log</button></div><div id="squad" class="list"><div class="muted">Your purchased players will appear here.</div></div><div id="activity" class="list" hidden></div></section>
+<aside class="panel"><h2>💬 Auction lounge</h2><div class="muted" style="margin-bottom:10px">Local demo chat · messages are visible in this browser only</div><div id="chat" class="chatbox"><div class="msg"><b>System:</b> Welcome to the auction room!</div></div><div class="chatrow"><input id="message" placeholder="Message the room…"><button class="primary" id="send">Send</button></div><h2 style="margin-top:22px">📋 Auction pool</h2><div id="pool" class="list"></div></aside>
+</div></main><footer>AUCTIONMOCK.IN · Fan-made demo, not affiliated with BCCI or IPL. Player pool and prices are illustrative.</footer>
+<script>
+const players=[
+{name:"Virat Kohli",team:"India",role:"Batter",base:2,tag:"Marquee"},
+{name:"Jasprit Bumrah",team:"India",role:"Fast bowler",base:2,tag:"Marquee"},
+{name:"Rishabh Pant",team:"India",role:"Wicketkeeper",base:2,tag:"Marquee"},
+{name:"Yashasvi Jaiswal",team:"India",role:"Batter",base:2,tag:"Marquee"},
+{name:"Cameron Green",team:"Australia",role:"All-rounder",base:2,tag:"Overseas"},
+{name:"Travis Head",team:"Australia",role:"Batter",base:2,tag:"Overseas"},
+{name:"Glenn Phillips",team:"New Zealand",role:"All-rounder",base:1.5,tag:"Overseas"},
+{name:"Pat Cummins",team:"Australia",role:"Fast bowler",base:2,tag:"Overseas"},
+{name:"Ravindra Jadeja",team:"India",role:"All-rounder",base:2,tag:"All-rounder"},
+{name:"Heinrich Klaasen",team:"South Africa",role:"Wicketkeeper",base:2,tag:"Overseas"},
+{name:"Dhruv Jurel",team:"India",role:"Wicketkeeper",base:1,tag:"Wicketkeeper"},
+{name:"Lungi Ngidi",team:"South Africa",role:"Fast bowler",base:1,tag:"Overseas"}
+];
+let idx=0,bid=players[0].base,purse=125,squad=[],log=[];
+const $=id=>document.getElementById(id),money=n=>"₹"+n.toFixed(2)+" Cr";
+function render(){let p=players[idx];$("pname").textContent=p.name;$("pmeta").textContent=p.team+" · "+p.role;$("pstatus").textContent="Player "+(idx+1)+" of "+players.length+" · "+p.tag;$("avatar").textContent=p.name.split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase();$("bid").textContent=money(bid);$("bidder").textContent=bid===p.base?"Base price":"Current bid";$("purse").textContent=money(purse).replace(" Cr","");$("squadcount").textContent=squad.length;$("left").textContent=players.length-idx;$("pool").innerHTML=players.slice(idx).map((x,i)=>`<div class="item"><span>${i+idx+1}. ${x.name}</span><span class="muted">${money(x.base)}</span></div>`).join("")||'<div class="muted">Auction complete</div>';$("squad").innerHTML=squad.map(x=>`<div class="item"><b>${x.name}</b><span class="gold">${money(x.price)}</span></div>`).join("")||'<div class="muted">Your purchased players will appear here.</div>';$("activity").innerHTML=log.slice().reverse().map(x=>`<div class="item">${x}</div>`).join("")||'<div class="muted">No activity yet.</div>'}
+function advance(){idx++;if(idx>=players.length){$("pname").textContent="Auction complete";$("pmeta").textContent="All demo lots have been processed";$("pstatus").textContent="";$("bid").textContent="—";$("bidder").textContent="";$("pool").innerHTML='<div class="muted">Auction complete</div>'}else bid=players[idx].base;render()}
+$("raise").onclick=()=>{let next=bid+.25;if(next>purse){alert("Not enough purse remaining.");return}bid=next;$("bidder").textContent="You are leading";log.push("You bid "+money(bid)+" for "+players[idx].name);render()};
+$("ai").onclick=()=>{bid+=.25;$("bidder").textContent="AI franchise bid";log.push("AI bid "+money(bid)+" for "+players[idx].name);render()};
+$("sold").onclick=()=>{if(idx>=players.length)return;if(bid>purse){alert("Not enough purse remaining.");return}squad.push({name:players[idx].name,price:bid});purse-=bid;log.push(players[idx].name+" sold to "+$("team").value+" for "+money(bid));advance()};
+$("pass").onclick=()=>{if(idx>=players.length)return;log.push(players[idx].name+" passed / unsold");advance()};
+$("reset").onclick=()=>{idx=0;bid=players[0].base;purse=125;squad=[];log=[];render()};
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));$("squad").hidden=b.dataset.tab!=="squad";$("activity").hidden=b.dataset.tab!=="activity"});
+function send(){let v=$("message").value.trim();if(!v)return;let d=document.createElement("div");d.className="msg";let b=document.createElement("b");b.textContent="You: ";d.append(b,document.createTextNode(v));$("chat").append(d);$("chat").scrollTop=$("chat").scrollHeight;$("message").value=""}
+$("send").onclick=send;$("message").addEventListener("keydown",e=>{if(e.key==="Enter")send()});render();
+</script></body></html>
