@@ -210,12 +210,12 @@ async function go(){
 // ---- Free multiplayer transport for self-hosted use (PeerJS / WebRTC). Same emit/on/leave API as the Claude room. ----
 function peerRoom(code,uid){
  const hid="iplauction-v1-"+String(code).toLowerCase().replace(/[^a-z0-9]/g,"");
- const PC={debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"stun:global.stun.twilio.com:3478"}]}};
+ const PC={debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"stun:global.stun.twilio.com:3478"},{urls:["turn:openrelay.metered.ca:80","turn:openrelay.metered.ca:443","turn:openrelay.metered.ca:443?transport=tcp"],username:"openrelayproject",credential:"openrelayproject"}]}};
  const hs={},conns=new Map();let peer=null,hub=false,up=null,closed=false,retryT=null,readyRes=null;
  const R={on(t,f){(hs[t]=hs[t]||[]).push(f)},
   emit(t,d){if(hub){conns.forEach(c=>{if(c.open)try{c.send({t,d,by:uid})}catch(e){}})}else if(up&&up.open)try{up.send({t,d})}catch(e){}},
   leave(){closed=true;clearTimeout(retryT);try{peer&&peer.destroy()}catch(e){}},
-  onUp:null,isHub:()=>hub};
+  onUp:null,stat:"Contacting the matchmaking server…",isHub:()=>hub};
  const ready=new Promise(r=>{readyRes=r});setTimeout(()=>readyRes(),10000);
  function deliver(t,d,by){(hs[t]||[]).forEach(f=>{try{f({topic:t,peer:by,by,data:d,sameTab:false})}catch(e){}})}
  function later(p){if(closed||(p&&p!==peer))return;clearTimeout(retryT);up=null;hub=false;conns.clear();try{peer&&peer.destroy()}catch(e){}peer=null;retryT=setTimeout(start,1500+Math.random()*2500)}
@@ -223,20 +223,20 @@ function peerRoom(code,uid){
   try{peer.destroy()}catch(e){}
   hub=false;conns.clear();let p;
   try{p=new Peer(PC)}catch(e){return later()}
-  peer=p;
-  p.on("error",()=>later(p));
+  peer=p;R.stat="Contacting the matchmaking server…";
+  p.on("error",e=>{if(p===peer)R.stat="Server problem ("+((e&&e.type)||"unknown")+"). Retrying…";later(p)});
   p.on("open",()=>{if(p!==peer)return;
-   const c=p.connect(hid,{reliable:true,serialization:"json"});up=c;let ok=false;
-   const to=setTimeout(()=>{if(!ok)later(p)},9000);
-   c.on("open",()=>{if(p!==peer)return;ok=true;clearTimeout(to);try{c.send({hello:uid})}catch(e){}readyRes();if(R.onUp)try{R.onUp()}catch(e){}});
+   R.stat="Server reached. Looking for the host…";const c=p.connect(hid,{reliable:true,serialization:"json"});up=c;let ok=false;
+   const to=setTimeout(()=>{if(!ok){R.stat="Host found but the direct link failed (your or their network may block it). Retrying…";later(p)}},12000);
+   c.on("open",()=>{if(p!==peer)return;ok=true;R.stat="Connected to host.";clearTimeout(to);try{c.send({hello:uid})}catch(e){}readyRes();if(R.onUp)try{R.onUp()}catch(e){}});
    c.on("data",m=>{if(p===peer&&m&&m.t)deliver(m.t,m.d,m.by)});
-   c.on("close",()=>{clearTimeout(to);later(p)});
+   c.on("close",()=>{clearTimeout(to);R.stat="Connection to host closed. Reconnecting…";later(p)});
    c.on("error",()=>{clearTimeout(to);later(p)})})}
  function start(){
   if(closed)return;let p;
   try{p=new Peer(hid,PC)}catch(e){return later()}
   peer=p;
-  p.on("open",()=>{if(p!==peer)return;hub=true;up=null;readyRes()});
+  p.on("open",()=>{if(p!==peer)return;hub=true;up=null;R.stat="No host found yet. Waiting for the host to open room "+String(code).toUpperCase()+"…";readyRes()});
   p.on("connection",c=>{if(p!==peer)return;
    c.on("data",m=>{if(!m)return;
     if(m.hello){if(conns.size>=60&&!conns.has(c.peer)){try{c.close()}catch(e){}return}c.uid=String(m.hello).slice(0,60);conns.set(c.peer,c);if(R.onPeer)try{R.onPeer()}catch(e){}return}
@@ -246,7 +246,7 @@ function peerRoom(code,uid){
    c.on("close",()=>{if(conns.get(c.peer)===c)conns.delete(c.peer)});
    c.on("error",()=>{if(conns.get(c.peer)===c)conns.delete(c.peer)})});
   p.on("disconnected",()=>{if(p===peer&&hub&&!p.destroyed)try{p.reconnect()}catch(e){later(p)}});
-  p.on("error",e=>{if(p!==peer)return;if(e&&e.type=="unavailable-id")client();else later(p)})}
+  p.on("error",e=>{if(p!==peer)return;if(e&&e.type=="unavailable-id")client();else{R.stat="Server problem ("+((e&&e.type)||"unknown")+"). Retrying…";later(p)}})}
  start();
  return ready.then(()=>R)}
 async function openRoom(){
@@ -543,6 +543,7 @@ function joinPage(){
  ${mine!=null?`<div class="chip" style="background:#1b4d2b;margin:4px 0">Welcome back! Your team and progress are kept.</div>`:""}<label>${mine!=null?"Your team":"Pick a free team"}${GOT&&S.ph!="lobby"&&mine==null?" (you take over its squad and purse as they are now)":""}</label>
  <div class="teams">${TM.map((t,i)=>{const o=GOT&&(mine!=null?i!=mine:h[i]);const sq=GOT&&S.teams&&S.teams[i]?S.teams[i]:null;return`<div class="t ${i==CFG.team&&!o?"on":""}" style="${o?"opacity:.4;cursor:not-allowed":""}" onclick="${o?"":"nmv();CFG.team="+i+";joinPage()"}"><div class="dot" style="background:${t[2]}">${t[0][0]}</div>${t[1]}${o?`<div style="color:var(--mu);font-size:11px">${esc(h[i])}</div>`:(sq&&S.ph!="lobby"?`<div style="color:var(--mu);font-size:11px">${sq.sq.length} pl · ${cr(sq.purse)}</div>`:"")}</div>`}).join("")}</div>
  ${PMSG?`<div style="color:var(--rd);margin-top:8px">${esc(PMSG)}</div>`:""}
+ ${ROOM&&ROOM.stat&&!GOT?`<div style="color:var(--mu);font-size:12px;margin-top:6px">⚙ ${esc(ROOM.stat)}</div>`:""}
  ${GOT&&!free.length?'<div style="color:var(--mu);margin-top:8px">All teams are taken. Wait for the host to free one or spectate.</div>':""}
  <div class="row" style="margin-top:10px"><button class="p" id="jBtn" ${GOT&&(free.length||mine!=null)&&(CFG.name||"").trim()?"":"disabled"} onclick="doJoin()">${mine!=null?"Continue as ":"Join as "}${GOT&&TM[CFG.team]&&(free.length||mine!=null)?esc(TM[CFG.team][1]):"…"}</button><button onclick="doSpec()">👁 Spectate only</button><span class="sp"></span><button onclick="ownGame()">Set up my own auction</button></div></div>`;
 }
