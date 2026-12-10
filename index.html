@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>IPL Auction Simulator</title>
 <meta name="claude:search" content="IPL mega auction simulator game. Configure purse, retentions and AI difficulty, bid against AI franchises or friends in a room, browse set-wise upcoming players, and chat. Similar to cricket auction games.">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#0b1020;--card:#141b30;--card2:#1c2540;--tx:#eef1fb;--mu:#8b95b5;--ac:#ffc629;--gr:#1fd36b;--rd:#ff4d5e;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -206,9 +207,51 @@ async function go(){
  if(CFG.mode=="solo"){HOST=true;S=newState({[ME]:nm});S.ht=ME;S.jo=[ME];S.hid={[ME]:MYID};start();return}
  HOST=true;CODE=Math.random().toString(36).slice(2,8).toUpperCase();S=newState({[ME]:nm});S.ht=ME;S.jo=[ME];S.hid={[ME]:MYID};S.ph="lobby";await openRoom();lobby();
 }
+// ---- Free multiplayer transport for self-hosted use (PeerJS / WebRTC). Same emit/on/leave API as the Claude room. ----
+function peerRoom(code,uid){
+ const hid="iplauction-v1-"+String(code).toLowerCase().replace(/[^a-z0-9]/g,"");
+ const PC={debug:0,config:{iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"},{urls:"stun:global.stun.twilio.com:3478"}]}};
+ const hs={},conns=new Map();let peer=null,hub=false,up=null,closed=false,retryT=null,readyRes=null;
+ const R={on(t,f){(hs[t]=hs[t]||[]).push(f)},
+  emit(t,d){if(hub){conns.forEach(c=>{if(c.open)try{c.send({t,d,by:uid})}catch(e){}})}else if(up&&up.open)try{up.send({t,d})}catch(e){}},
+  leave(){closed=true;clearTimeout(retryT);try{peer&&peer.destroy()}catch(e){}},
+  onUp:null,isHub:()=>hub};
+ const ready=new Promise(r=>{readyRes=r});setTimeout(()=>readyRes(),10000);
+ function deliver(t,d,by){(hs[t]||[]).forEach(f=>{try{f({topic:t,peer:by,by,data:d,sameTab:false})}catch(e){}})}
+ function later(p){if(closed||(p&&p!==peer))return;clearTimeout(retryT);up=null;hub=false;conns.clear();try{peer&&peer.destroy()}catch(e){}peer=null;retryT=setTimeout(start,1500+Math.random()*2500)}
+ function client(){
+  try{peer.destroy()}catch(e){}
+  hub=false;conns.clear();let p;
+  try{p=new Peer(PC)}catch(e){return later()}
+  peer=p;
+  p.on("error",()=>later(p));
+  p.on("open",()=>{if(p!==peer)return;
+   const c=p.connect(hid,{reliable:true,serialization:"json"});up=c;let ok=false;
+   const to=setTimeout(()=>{if(!ok)later(p)},9000);
+   c.on("open",()=>{if(p!==peer)return;ok=true;clearTimeout(to);try{c.send({hello:uid})}catch(e){}readyRes();if(R.onUp)try{R.onUp()}catch(e){}});
+   c.on("data",m=>{if(p===peer&&m&&m.t)deliver(m.t,m.d,m.by)});
+   c.on("close",()=>{clearTimeout(to);later(p)});
+   c.on("error",()=>{clearTimeout(to);later(p)})})}
+ function start(){
+  if(closed)return;let p;
+  try{p=new Peer(hid,PC)}catch(e){return later()}
+  peer=p;
+  p.on("open",()=>{if(p!==peer)return;hub=true;up=null;readyRes()});
+  p.on("connection",c=>{if(p!==peer)return;
+   c.on("data",m=>{if(!m)return;
+    if(m.hello){if(conns.size>=60&&!conns.has(c.peer)){try{c.close()}catch(e){}return}c.uid=String(m.hello).slice(0,60);conns.set(c.peer,c);if(R.onPeer)try{R.onPeer()}catch(e){}return}
+    if(!c.uid||!m.t)return;
+    deliver(m.t,m.d,c.uid);
+    conns.forEach(o=>{if(o!==c&&o.open)try{o.send({t:m.t,d:m.d,by:c.uid})}catch(e){}})});
+   c.on("close",()=>{if(conns.get(c.peer)===c)conns.delete(c.peer)});
+   c.on("error",()=>{if(conns.get(c.peer)===c)conns.delete(c.peer)})});
+  p.on("disconnected",()=>{if(p===peer&&hub&&!p.destroyed)try{p.reconnect()}catch(e){later(p)}});
+  p.on("error",e=>{if(p!==peer)return;if(e&&e.type=="unavailable-id")client();else later(p)})}
+ start();
+ return ready.then(()=>R)}
 async function openRoom(){
  HSP={};
- try{const r=await claude.use("room");if(!r)return;ROOM=r.join?await r.join(CODE):r;
+ try{if(typeof claude!="undefined"&&claude&&claude.use){const r=await claude.use("room");if(!r)return;ROOM=r.join?await r.join(CODE):r}else if(window.Peer){ROOM=await peerRoom(CODE,MYID);ROOM.onUp=()=>{window.NPK=0;if(PICK)peek()}}else return;
   const RON=(t,f)=>ROOM.on(t,m=>{if(!m||typeof m!="object")return;const wrapped="topic" in m&&"peer" in m;if(wrapped&&m.sameTab)return;f(wrapped?m.data:m,wrapped?m:{})});
   RON("chat",d=>addChat(d,1));
   RON("join",(d,m)=>{if(!HOST||!S)return;const uid=m&&m.by;
@@ -490,6 +533,7 @@ const blankS=()=>({teams:TM.map((t,i)=>({i,c:t[0],n:t[1],col:t[2],purse:0,sq:[]}
 function peek(){if(!ROOM)return;const now=Date.now();if(now<(window.NPK||0))return;window.PKN=GOT?0:(window.PKN||0)+1;const gap=GOT?25000:Math.min(15000,2500*Math.pow(1.4,window.PKN));window.NPK=now+gap*(.7+Math.random()*.6);try{ROOM.emit("join",{peek:1})}catch(e){}}
 function nmv(){const e=$("jnm");if(e)CFG.name=e.value}
 function joinPage(){
+ {const ae=document.activeElement;if(ae&&ae.id=="jnm"){CFG.name=ae.value;nmChk();return}}
  const h=S&&S.humans||{};const free=TM.map((t,i)=>i).filter(i=>!h[i]);
  const mine=GOT&&S.hid?Object.keys(S.hid).find(t=>h[t]&&S.hid[t]===MYID):null;
  if(mine!=null)CFG.team=+mine;else if(GOT&&(h[CFG.team]||CFG.team==null)&&free.length)CFG.team=free[0];
