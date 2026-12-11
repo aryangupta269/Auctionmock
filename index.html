@@ -251,7 +251,8 @@ function peerRoom(code,uid){
  return ready.then(()=>R)}
 async function openRoom(){
  HSP={};
- try{if(typeof claude!="undefined"&&claude&&claude.use){const r=await claude.use("room");if(!r)return;ROOM=r.join?await r.join(CODE):r}else if(window.Peer){ROOM=await peerRoom(CODE,MYID);ROOM.onUp=()=>{window.NPK=0;if(PICK)peek()}}else return;
+ try{let r=null;try{if(typeof claude!="undefined"&&claude&&claude.use)r=await Promise.race([claude.use("room"),new Promise(f=>setTimeout(()=>f(null),5000))])}catch(e){r=null}
+  if(r){ROOM=r.join?await r.join(CODE):r}else if(window.Peer){ROOM=await peerRoom(CODE,MYID);ROOM.onUp=()=>{window.NPK=0;if(PICK)peek()}}else return;
   const RON=(t,f)=>ROOM.on(t,m=>{if(!m||typeof m!="object")return;const wrapped="topic" in m&&"peer" in m;if(wrapped&&m.sameTab)return;f(wrapped?m.data:m,wrapped?m:{})});
   RON("chat",d=>addChat(d,1));
   RON("join",(d,m)=>{if(!HOST||!S)return;const uid=m&&m.by;
@@ -544,13 +545,27 @@ function joinPage(){
  <div class="teams">${TM.map((t,i)=>{const o=GOT&&(mine!=null?i!=mine:h[i]);const sq=GOT&&S.teams&&S.teams[i]?S.teams[i]:null;return`<div class="t ${i==CFG.team&&!o?"on":""}" style="${o?"opacity:.4;cursor:not-allowed":""}" onclick="${o?"":"nmv();CFG.team="+i+";joinPage()"}"><div class="dot" style="background:${t[2]}">${t[0][0]}</div>${t[1]}${o?`<div style="color:var(--mu);font-size:11px">${esc(h[i])}</div>`:(sq&&S.ph!="lobby"?`<div style="color:var(--mu);font-size:11px">${sq.sq.length} pl · ${cr(sq.purse)}</div>`:"")}</div>`}).join("")}</div>
  ${PMSG?`<div style="color:var(--rd);margin-top:8px">${esc(PMSG)}</div>`:""}
  ${ROOM&&ROOM.stat&&!GOT?`<div style="color:var(--mu);font-size:12px;margin-top:6px">⚙ ${esc(ROOM.stat)}</div>`:""}
+ ${!GOT&&window.HAWAY?`<div class="card" style="margin-top:10px;border-color:var(--ac)"><b>Host seems to be away</b><div style="color:var(--mu);margin:4px 0 8px">Nobody has answered for a while. You can start this room yourself with the same code and link: friends who open it will join you, and the original host can still rejoin.</div><button class="p" onclick="hostHere()">👑 Host this room myself</button></div>`:""}
  ${GOT&&!free.length?'<div style="color:var(--mu);margin-top:8px">All teams are taken. Wait for the host to free one or spectate.</div>':""}
  <div class="row" style="margin-top:10px"><button class="p" id="jBtn" ${GOT&&(free.length||mine!=null)&&(CFG.name||"").trim()?"":"disabled"} onclick="doJoin()">${mine!=null?"Continue as ":"Join as "}${GOT&&TM[CFG.team]&&(free.length||mine!=null)?esc(TM[CFG.team][1]):"…"}</button><button onclick="doSpec()">👁 Spectate only</button><span class="sp"></span><button onclick="ownGame()">Set up my own auction</button></div></div>`;
 }
 async function startPick(){
  window.NPK=0;window.PKN=0;PICK=1;JOINED=0;JOINING=0;GOT=0;PMSG="";AWAY=false;HOST=false;CFG.mode="multi";ME=-1;S=blankS();
  await openRoom();joinPage();peek();clearInterval(PK);PK=setInterval(()=>{if(!PICK){clearInterval(PK);return}peek();if(!GOT)joinPage()},2500);
+ setTimeout(()=>{if(PICK&&!GOT){window.HAWAY=1;joinPage()}},15000);
+ window.HAWAY=0;
  setTimeout(()=>{if(PICK&&!GOT){PMSG=ROOM?"Host not found yet. Make sure the host has the page open; this will connect automatically.":"Could not connect to the room.";joinPage()}},6000)}
+window.HAWAY=0;
+function hostHere(){
+ nmv();if(!okName("jnmErr"))return;if(GOT)return;
+ if(CFG.team==null||CFG.team<0)CFG.team=0;
+ ME=CFG.team;AWAY=false;saveProfile();
+ if(CFG.keepL)Object.keys(CFG.keepL).forEach(k=>{if(k!=ME)delete CFG.keepL[k]});
+ const nm=CFG.name.trim().slice(0,16);
+ PICK=0;JOINING=0;clearInterval(PK);window.HAWAY=0;
+ HOST=true;CFG.mode="multi";S=newState({[ME]:nm});S.ht=ME;S.jo=[ME];S.hid={[ME]:MYID};S.ph="lobby";GOT=1;JOINED=1;
+ lobby();bc();
+}
 function startHB(){startWD();clearInterval(HB);HB=setInterval(()=>{try{ROOM.emit("hb",{team:ME})}catch(e){}},3000)}
 function doJoin(){
  nmv();if(!okName("jnmErr"))return;const mine=S.hid&&S.hid[CFG.team]===MYID&&S.humans[CFG.team];if(!GOT||(S.humans[CFG.team]&&!mine))return;saveProfile();
