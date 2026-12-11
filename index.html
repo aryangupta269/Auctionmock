@@ -118,6 +118,21 @@ button.gr.or:not(:disabled){background:linear-gradient(135deg,#ffb300,#ff4d8d);c
 #gtray img{height:62px;border-radius:8px;cursor:pointer;border:2px solid transparent;transition:.12s}
 #gtray img:hover{border-color:var(--ac);transform:scale(1.05)}
 #cg{background:linear-gradient(135deg,#a78bfa,#ec4899);color:#fff;border-color:transparent}
+
+/* ===== theme: dark (black) ===== */
+html[data-theme=dark]{--bg:#000;--card:#0a0a0a;--card2:#151515;--line:#2a2a2a;--mu:#9a9a9a;--glow:0 6px 22px rgba(0,0,0,.6)}
+html[data-theme=dark] body{background:#000}
+html[data-theme=dark] .card{background:#0a0a0a;border:1px solid #2a2a2a;border-top:3px solid #3a3a3a;box-shadow:none}
+html[data-theme=dark] .hero,html[data-theme=dark] .logo,html[data-theme=dark] .nxt{background:#0a0a0a;border-color:#2a2a2a}
+html[data-theme=dark] input,html[data-theme=dark] select,html[data-theme=dark] #chatlog,html[data-theme=dark] #gtray{background:#0a0a0a;border-color:#2a2a2a}
+html[data-theme=dark] .t,html[data-theme=dark] .opt,html[data-theme=dark] .pickinfo,html[data-theme=dark] .rt label,html[data-theme=dark] .upic{background:#111;border-color:#222}
+html[data-theme=dark] .opt.on,html[data-theme=dark] .t.on{background:#1a1a1a;border-color:var(--ac)}
+html[data-theme=dark] button:not(.p):not(.gr):not(.on):not([style]){background:#141414;border-color:#2a2a2a}
+html[data-theme=dark] .tabs button:not(.on){background:#111}
+html[data-theme=dark] .seg button:not(.on){background:#141414}
+html[data-theme=dark] .chip{background:#1a1a1a;border-color:#2a2a2a}
+html[data-theme=dark] .it{border-bottom-color:#1c1c1c}
+html[data-theme=dark] .bar{background:#222}
 </style></head><body><div class="w">
 <div class="row" style="flex-wrap:wrap"><h1 class="sp" style="min-width:240px;display:flex;align-items:center;gap:8px"><span id="hlogo" style="display:inline-flex"></span><span>IPL <b>Auction</b> Simulator</span></h1><span id="hm" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end"></span></div>
 <div id="app"></div></div>
@@ -169,7 +184,11 @@ let HC="";
 function cpLink(b){const l=location.href.split("#")[0]+"#"+CODE;try{navigator.clipboard.writeText(l)}catch(e){const t=document.createElement("input");t.value=l;document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(_){}t.remove()}if(b){const o=b.innerHTML;b.innerHTML="✓ Copied";setTimeout(()=>{b.innerHTML=o},1200)}}
 const hb=(c,t)=>`background:${c};background-image:none;border-color:${c};color:${t||"#fff"};text-shadow:none`;
 const SPK=on=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="#111" style="display:block"><path d="M3 9v6h4l5 4V5L7 9H3z"/>${on?'<path d="M15.5 8.5a5 5 0 010 7M18 6a8.5 8.5 0 010 12" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l5 6M21 9l-5 6" stroke="#111" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
-function hm(){const e=$("hm");if(!e)return;let h="";if(S){const live=S.ph!="lobby";if(HOST&&!S.over&&live)h+=`<button onclick="pz()" style="${S.paused?hb("#16a34a"):hb("#ec4899")}">${S.paused?"▶ Resume":"⏸ Pause"}</button>`;if(HOST&&!S.over)h+=`<select title="Bid timer" aria-label="Bid timer" onchange="setTm(this.value)" style="width:auto;padding:8px 10px;border-radius:99px;font-weight:700;background:#0e7490;color:#fff;border-color:#22d3ee">${[5,10,15,20,25].map(x=>`<option value="${x}" ${x==S.tm?"selected":""}>⏱ ${x}s</option>`).join("")}</select>`;if(HOST&&!S.over&&live)h+=`<button onclick="endA()" style="${hb(ENDC?"#991b1b":"#e11d2e")}">${ENDC?"Confirm end?":"⏹ End"}</button>`;h+=`<button onclick="SND=!SND;view()" title="${SND?"Sound on":"Sound off"}" aria-label="${SND?"Sound on":"Sound off"}" style="${hb("#ffffff","#111")};padding:8px 11px">${SPK(SND)}</button>`;h+=`<button onclick="home()" style="${hb("#f97316")}">🏠 Home</button>`}if(h!==HC){HC=h;e.innerHTML=h}}
+let THEME="default";try{THEME=localStorage.getItem("iplauc:theme")||"default"}catch(e){}
+function applyTheme(){document.documentElement.setAttribute("data-theme",THEME)}applyTheme();
+function setTheme(v){THEME=v=="dark"?"dark":"default";applyTheme();try{localStorage.setItem("iplauc:theme",THEME)}catch(e){}HC=null;hm()}
+function themeSel(){return `<select title="Theme" aria-label="Theme" onchange="setTheme(this.value)" style="width:auto;padding:8px 10px;border-radius:99px;font-weight:700"><option value="default" ${THEME!="dark"?"selected":""}>🎨 Default</option><option value="dark" ${THEME=="dark"?"selected":""}>🌑 Dark</option></select>`}
+function hm(){const e=$("hm");if(!e)return;let h="";if(S){const live=S.ph!="lobby";if(HOST&&!S.over&&live)h+=`<button onclick="pz()" style="${S.paused?hb("#16a34a"):hb("#ec4899")}">${S.paused?"▶ Resume":"⏸ Pause"}</button>`;if(HOST&&!S.over)h+=`<select title="Bid timer" aria-label="Bid timer" onchange="setTm(this.value)" style="width:auto;padding:8px 10px;border-radius:99px;font-weight:700;background:#0e7490;color:#fff;border-color:#22d3ee">${[5,10,15,20,25].map(x=>`<option value="${x}" ${x==S.tm?"selected":""}>⏱ ${x}s</option>`).join("")}</select>`;if(HOST&&!S.over&&live)h+=`<button onclick="endA()" style="${hb(ENDC?"#991b1b":"#e11d2e")}">${ENDC?"Confirm end?":"⏹ End"}</button>`;h+=`<button onclick="SND=!SND;view()" title="${SND?"Sound on":"Sound off"}" aria-label="${SND?"Sound on":"Sound off"}" style="${hb("#ffffff","#111")};padding:8px 11px">${SPK(SND)}</button>`;h+=themeSel();h+=`<button onclick="home()" style="${hb("#f97316")}">🏠 Home</button>`}else h=themeSel();if(h!==HC){HC=h;e.innerHTML=h}}
 function home(){if(HOST&&S&&S.ph!="lobby"&&S.ph!="end")try{doSave()}catch(e){}clearInterval(TICK);clearInterval(HB);AWAY=true;try{if(ROOM&&ROOM.leave)ROOM.leave()}catch(e){}ROOM=null;S=null;ME=null;HOST=true;CHAT=[];seen={};LC="";LN=0;if(location.hash)history.replaceState(null,"",location.pathname+location.search);setup();hm();setTimeout(refreshRes,600)}
 function pz(){if(!HOST)return;S.paused=!S.paused;pL(S.paused?"Auction paused":"Auction resumed");bc()}
 function endA(){if(!HOST)return;if(!ENDC){ENDC=1;view();setTimeout(()=>{ENDC=0;view()},4000);return}ENDC=0;S.over=true;S.ph="end";S.cur=null;pL("Auction ended by host");bc()}
@@ -191,6 +210,7 @@ async function joinByCode(){
  window.JC="";CODE=c;try{history.replaceState(null,"","#"+CODE)}catch(e){}
  await startPick()}
 function setup(){
+ hm();
 
  const T=TM[CFG.team];
  $("app").innerHTML=`${acctBar()}${resCard()}
