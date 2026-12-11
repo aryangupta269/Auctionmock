@@ -140,7 +140,18 @@ const inc=b=>b<2?.1:b<5?.2:b<10?.25:.5;
 const CAP=[18,14,11,18,14];
 let HB=null,AWAY=false,EXP=-1;
 let SND=1,AC=null,ENDC=0,LH="",LM="",LC="";
-function beep(f,d,ty,v){if(!SND)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();if(ty)o.type=ty;o.frequency.value=f;g.gain.value=v||.08;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+// all sounds are synthesised here: gavel knocks, bid chime, countdown wood block, sold fanfare
+let AOUT=null;
+function audio(){if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const c=AC.createDynamicsCompressor();c.threshold.value=-12;c.ratio.value=6;c.connect(AC.destination);AOUT=c}if(AC.state=="suspended")AC.resume();return AC}
+addEventListener("pointerdown",()=>{try{audio()}catch(e){}});
+function tone(f,at,d,v,ty,to){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+at;o.type=ty||"sine";o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AOUT);o.start(t);o.stop(t+d+.02)}
+function knock(at,v){const n=Math.floor(AC.sampleRate*.05),b=AC.createBuffer(1,n,AC.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=b;f.type="bandpass";f.frequency.value=1100;f.Q.value=1.2;g.gain.value=v;src.connect(f);f.connect(g);g.connect(AOUT);src.start(AC.currentTime+at);tone(190,at,.16,v*.7,"sine",70)}
+function sfx(name,left){if(!SND)return;try{audio();
+ if(name=="bid"){tone(784,0,.12,.16,"triangle");tone(1175,.07,.22,.14,"triangle")}
+ else if(name=="tick"){const f=[0,1320,1100,920][left];tone(f,0,.09,.22,"triangle",f*.8);if(left==1)tone(f,.16,.09,.18,"triangle",f*.8)}
+ else if(name=="sold"){knock(0,.8);knock(.17,.9);[523,659,784,1047].forEach((f,i)=>{tone(f,.34+i*.09,.35,.14,"triangle");tone(f*2,.34+i*.09,.2,.035)});[523,659,784].forEach(f=>tone(f,.72,.7,.08,"sawtooth"))}
+ else{knock(0,.6);tone(392,.18,.28,.14,"triangle");tone(311,.4,.5,.14,"triangle",290)}
+}catch(e){}}
 let LN=0;
 function pL(m){S.log.push(m);S.n=(S.n||0)+1;if(S.log.length>40)S.log.shift()}
 function syncLog(){if(!S)return;const n=S.n||0;const add=Math.min(n-LN,(S.log||[]).length);if(add>0)S.log.slice(-add).forEach((t,i)=>CHAT.push({id:"s"+(n-add+i),sys:1,t}));LN=n;if(CHAT.length>200)CHAT.splice(0,CHAT.length-200)}
@@ -190,7 +201,7 @@ function setup(){
   <div class="sec" style="margin-top:10px"><span class="n">2</span>Game mode</div>
   <div class="opts">
    <div class="opt ${CFG.mode=="solo"?"on":""}" onclick="setMode('solo')"><div class="oi">🤖</div><div><b>Solo vs AI</b><small>Mega auction against 9 AI franchises</small></div></div>
-   <div class="opt ${CFG.mode=="multi"?"on":""}" onclick="setMode('multi')"><div class="oi">👥</div><div><b>Multiplayer room</b><small>Invite friends with a room code (no AI)</small></div></div>
+   <div class="opt ${CFG.mode=="multi"?"on":""}" onclick="setMode('multi')"><div class="oi">👥</div><div><b>Multiplayer room</b><small>Invite friends with a room code (AI optional)</small></div></div>
   </div>
   <div class="g g2" style="margin-top:12px">
    <div><label>⏱ Bid timer</label>${seg([5,10,15,20,25].map(x=>[x,x+"s"]),CFG.timer,"setTimer")}</div>
@@ -266,7 +277,7 @@ async function go(){
  sv();if(!okName("nmErr"))return;ME=CFG.team;AWAY=false;saveProfile();if(CFG.mode=="multi"){CFG.rm="official";CFG.keepL={}}
  const nm=CFG.name.trim().slice(0,16);
  if(CFG.mode=="solo"){HOST=true;S=newState({[ME]:nm});S.ht=ME;S.jo=[ME];S.hid={[ME]:MYID};start();return}
- HOST=true;CODE=Math.random().toString(36).slice(2,8).toUpperCase();S=newState({[ME]:nm});S.ht=ME;S.jo=[ME];S.hid={[ME]:MYID};S.ph="lobby";ROOM=null;ROOMTRY=0;lobby();await openRoom();ROOMTRY=1;roomStat();bc();
+ HOST=true;CODE=Math.random().toString(36).slice(2,8).toUpperCase();S=newState({[ME]:nm});S.ht=ME;S.jo=[ME];S.hid={[ME]:MYID};S.ph="lobby";ROOM=null;ROOMTRY=0;ROOMAT=Date.now();window.PR=null;lobby();await openRoom();ROOMTRY=1;roomStat();bc();
 }
 // ---- Free multiplayer transport for self-hosted use (PeerJS / WebRTC). Same emit/on/leave API as the Claude room. ----
 function peerRoom(code,uid){
@@ -277,7 +288,8 @@ function peerRoom(code,uid){
   emit(t,d){if(hub){conns.forEach(c=>{if(c.open)try{c.send({t,d,by:uid})}catch(e){}})}else if(up&&up.open)try{up.send({t,d})}catch(e){}},
   leave(){closed=true;clearTimeout(retryT);try{peer&&peer.destroy()}catch(e){}},
   onUp:null,stat:"Contacting the matchmaking server…",isHub:()=>hub};
- const ready=new Promise(r=>{readyRes=r});setTimeout(()=>readyRes(),10000);
+ window.PR=R;
+  const ready=new Promise(r=>{readyRes=r});setTimeout(()=>readyRes(),10000);
  function deliver(t,d,by){(hs[t]||[]).forEach(f=>{try{f({topic:t,peer:by,by,data:d,sameTab:false})}catch(e){}})}
  function later(p){if(closed||(p&&p!==peer))return;clearTimeout(retryT);up=null;hub=false;conns.clear();try{peer&&peer.destroy()}catch(e){}peer=null;retryT=setTimeout(start,1500+Math.random()*2500)}
  function client(){
@@ -324,12 +336,12 @@ async function openRoom(){
     const mine=Object.keys(S.hid).find(t=>S.humans[t]&&S.hid[t]===uid);
     if(mine!=null&&mine!=d.team){bcSoon();return}
     if(mine!=null){S.humans[d.team]=nm;bcSoon();return}
-    if(!S.humans[d.team]&&d.team!=ME){S.kicked=(S.kicked||[]).filter(x=>x!=d.team);S.humans[d.team]=nm;S.hid[d.team]=uid;S.jo=(S.jo||[]).filter(x=>x!=d.team).concat([+d.team]);pL(nm+" joined as "+TM[d.team][1]);bc();return}
+    if(!S.humans[d.team]&&d.team!=ME&&!aiLocked(+d.team)){S.open=(S.open||[]).filter(x=>x!=d.team);S.kicked=(S.kicked||[]).filter(x=>x!=d.team);S.humans[d.team]=nm;S.hid[d.team]=uid;S.jo=(S.jo||[]).filter(x=>x!=d.team).concat([+d.team]);pL(nm+" joined as "+TM[d.team][1]);bc();return}
     bcSoon();return}
    if(d)bcSoon()});
   RON("bid",(d,m)=>{if(HOST&&S&&d&&m.by&&S.hid&&S.hid[d.team]===m.by)bid(d.team,1)});
   RON("trade",(d,m)=>{if(!HOST||!S||!d||!m.by)return;const t=d.op=="p"?(d.o&&d.o.from):d.team;if(!(S.hid&&S.hid[t]===m.by))return;try{if(d.op=="p"&&d.o)trReq(d.o);else if(d.op=="a")trAccept(+d.id,+d.team);else if(d.op=="d")trDecline(+d.id,+d.team);else if(d.op=="c")trCancel(+d.id,+d.team)}catch(e){}});
-  RON("state",d=>{if(!d||AWAY)return;if(HOST){if(S&&cmp(d,S)>0){if(ME!=null&&ME>=0&&ME===S.ht&&d.co!=null&&d.hid&&d.hid[ME]===MYID)reclaim(d);else demote(d)}return}if(S&&!newer(d,S))return;LSR=Date.now();S=d;GOT=1;mirrorSave();if(JOINED&&ME!=null&&ME>=0&&ME===S.ht&&S.co!=null&&S.hid&&S.hid[ME]===MYID){reclaim(S);return}if(d.kp)CFG.keepL=d.kp;if(d.rmode)CFG.rm=d.rmode;if(PICK){const g=JSON.stringify([d.humans,d.hid,d.ph,d.over,(d.teams||[]).map(t=>t.sq.length+"/"+t.purse)]);if(g!==window.PSIG){window.PSIG=g;joinPage()}return}if(JOINING){chkJoin();return}view()});
+  RON("state",d=>{if(!d||AWAY)return;if(HOST){if(S&&cmp(d,S)>0){if(ME!=null&&ME>=0&&ME===S.ht&&d.co!=null&&d.hid&&d.hid[ME]===MYID)reclaim(d);else demote(d)}return}if(S&&!newer(d,S))return;LSR=Date.now();S=d;GOT=1;mirrorSave();if(JOINED&&ME!=null&&ME>=0&&ME===S.ht&&S.co!=null&&S.hid&&S.hid[ME]===MYID){reclaim(S);return}if(d.kp)CFG.keepL=d.kp;if(d.rmode)CFG.rm=d.rmode;if(PICK){const g=JSON.stringify([d.humans,d.hid,d.ph,d.over,d.ai,d.open,(d.teams||[]).map(t=>t.sq.length+"/"+t.purse)]);if(g!==window.PSIG){window.PSIG=g;joinPage()}return}if(JOINING){chkJoin();return}view()});
   RON("ret",(d,m)=>{if(!HOST||!S||S.ph!="lobby"||CFG.rm!="custom"||!d||!m.by)return;const t=+d.team;if(!TM[t]||!S.humans[t]||!(S.hid&&S.hid[t]===m.by))return;
    const ids=[...new Set((Array.isArray(d.ids)?d.ids:[]).map(Number))].filter(id=>retOf(t).some(p=>p.id===id)).slice(0,MAXR);if(slotInfo(ids).c>5)return;CFG.keepL[t]=ids;bc()});
   RON("hb",(d,m)=>{if(HOST&&S&&d&&d.team!=null&&m.by&&S.hid&&S.hid[d.team]===m.by){S.act=S.act||{};S.act[d.team]=Date.now()}});
@@ -382,22 +394,28 @@ function bc(){if(HOST){S.on={};for(const t in S.humans)S.on[t]=(t==ME||CFG.mode!
 if(HOST){S.kp=CFG.keepL;S.rmode=CFG.rm}
 if(ROOM&&HOST){const w=Date.now()-LASTEMIT;if(w>=250){clearTimeout(EMT);emitState()}else if(!EMT)EMT=setTimeout(emitState,250-w)};if(HOST)qSave();view()}
 function lobby(){
- const link=location.href.split("#")[0]+"#"+CODE;
+ const web=/^https?:$/.test(location.protocol),link=location.href.split("#")[0]+"#"+CODE;
  $("app").innerHTML=`<div class="card"><div class="row"><div>Room code <span class="big" style="color:var(--ac)">${CODE}</span></div><div class="sp"></div><button class="p" id="st">Start auction</button></div>
- <div style="margin-top:8px" class="row"><input id="lk" readonly value="${esc(link)}" style="flex:1;min-width:200px"><button id="cp">Copy link</button></div>
- <div style="color:var(--mu);margin-top:6px">No AI in multiplayer: only human-controlled teams bid. You can start alone.</div><div id="rst" style="margin-top:6px;font-weight:700"></div></div>
+ <div style="margin-top:8px;display:${web?"flex":"none"}" class="row"><input id="lk" readonly value="${esc(link)}" style="flex:1;min-width:200px"><button id="cp">Copy link</button></div>
+ ${web?"":`<div style="margin-top:8px">Friends open this same game file in their browser and enter the code under <b>Join a room by code</b>.</div>`}
+  <div style="color:var(--mu);margin-top:6px">Only players bid, unless you choose 🤖 Friends + AI below. You can start alone.</div><div id="rst" style="margin-top:6px;font-weight:700"></div></div>
  <div id="hret"></div><div class="card"><b>Teams in room</b><div id="lb" class="list"></div></div>${chatBox()}`;
  hm();$("st").onclick=start;$("cp").onclick=()=>{$("lk").select();try{navigator.clipboard.writeText(link)}catch(e){document.execCommand("copy")}};
  chatInit();lobbyList();drawRet();roomStat();
 }
 // tells the host whether friends can join yet, while the connection is made in the background
-let ROOMTRY=1,RST=null;
+let ROOMTRY=1,RST=null,ROOMAT=0;
 function roomStat(){clearTimeout(RST);const e=$("rst");if(!e)return;const open=ROOM&&(!ROOM.isHub||ROOM.isHub());
  e.style.color=open?"var(--gr)":"var(--ac)";
  e.textContent=open?"● Room is open. Friends can join now.":ROOMTRY&&!ROOM?"⚠ Could not connect to the room server. Check your internet, then reload and create the room again.":"⏳ Connecting to the room server… friends can join once this turns green.";
+ if(!open){const sec=ROOMAT?Math.round((Date.now()-ROOMAT)/1000):0,why=((ROOM||window.PR||{}).stat)||"";
+  if(location.protocol=="about:")e.textContent="⚠ You are in a preview, which may block online rooms. Download the game file and open it in Chrome, Edge or Safari. ("+sec+"s)";
+  else if(sec>=5)e.textContent+=" "+sec+"s so far."+(why?" Status: "+why:"")}
  RST=setTimeout(roomStat,1000)}
-function lobbyList(){const e=$("lb");if(e)e.innerHTML=Object.entries(S.humans).map(([t,n])=>`<div class="it"><span>${esc(TM[t][1])}</span><span><b>${esc(n)}</b>${HOST&&t!=ME?` <button style="padding:0 6px" onclick="kick(${t})">✕</button>`:""}</span></div>`).join("")}
-function start(){S.teams.forEach((t,i)=>{t.purse=tPurse(i);t.sq=sqOf(i)});rebuildPool();S.ph="idle";pL("Auction has started!");S.over=false;clearInterval(TICK);TICK=setInterval(tick,1000);view();next();bc()}
+function lobbyList(){const e=$("lb");if(!e)return;let h=Object.entries(S.humans).map(([t,n])=>`<div class="it"><span>${esc(TM[t][1])}</span><span><b>${esc(n)}</b>${HOST&&t!=ME?` <button style="padding:0 6px" onclick="kick(${t})">✕</button>`:""}</span></div>`).join("");
+ if(S.ai)h+=TM.map((t,i)=>S.humans[i]?"":`<div class="it" style="color:var(--mu)"><span>${esc(t[1])}</span><span>${isOpen(i)?"Open for a player":"🤖 AI after start"} ${aiBtn(i)}</span></div>`).join("");
+ e.innerHTML=h}
+function start(){if(S.ai&&CFG.rm=="custom")TM.forEach((t,i)=>{if(!S.humans[i])CFG.keepL[i]=aiKeep(i)});S.teams.forEach((t,i)=>{t.purse=tPurse(i);t.sq=sqOf(i)});rebuildPool();S.ph="idle";pL("Auction has started!");S.over=false;clearInterval(TICK);TICK=setInterval(tick,1000);view();next();bc()}
 function pickQ(from){for(let k=from;k<S.sets.length;k++){const q=S.sets[k].q;if(q.length)return{id:q.splice(Math.floor(Math.random()*q.length),1)[0],si:k}}return null}
 function next(){
  if(!HOST||!S||S.over)return;if(S.paused){setTimeout(next,500);return}
@@ -416,9 +434,19 @@ function worth(t,p){const d={Easy:.7,Medium:.9,Hard:1.05,Expert:1.2}[S.diff];let
  const own=t.sq.map(x=>POOL[x.id]);const n=own.filter(x=>x.r==p.r).length;const need=n<3?1.25:n>5?.6:1;v*=need;
  const c=t.c;if(c=="RCB"&&p.r=="B")v*=1.2;if(c=="CSK"&&(p.r=="A"||!p.u&&p.rt>75))v*=1.15;if(c=="KKR"&&(p.r=="S"||p.r=="A"))v*=1.2;if(c=="RR"&&p.u)v*=1.4;if(c=="SRH"&&p.r=="B")v*=1.15;if(c=="GT"&&p.r=="P")v*=1.2;if(c=="MI"||c=="DC")v*=1;
  if(t.sq.length>=18)v*=.6;return v*(.9+Math.random()*.2)}
+// AI franchises: always in solo; in a room only in "Friends + AI" mode, for teams with no player that the host has not freed
+const aiOn=()=>CFG.mode!="multi"||!!(S&&S.ai);
+const isOpen=t=>!!(S&&(S.open||[]).includes(+t));
+const isAI=t=>aiOn()&&!S.humans[t]&&!isOpen(t);
+const aiLocked=t=>!!(S&&S.ai&&S.ph!="lobby"&&!(S.humans||{})[t]&&!isOpen(t));
+function aiSlot(t){if(!HOST||!S||!S.ai||S.humans[t])return;S.open=S.open||[];
+ if(isOpen(t)){S.open=S.open.filter(x=>x!=+t);pL("AI is running "+TM[t][1]+" again")}else{S.open.push(+t);pL("Host removed the AI from "+TM[t][1]+". A player can now join that team")}bc()}
+const aiBtn=t=>HOST&&S.ai&&!S.humans[t]?`<button style="padding:0 8px;font-size:12px" onclick="event.stopPropagation();aiSlot(${t})">${isOpen(t)?"Add AI":"Remove AI"}</button>`:"";
+// custom retentions: AI teams keep their best players within the same limits as everyone else
+function aiKeep(t){const L=[];retOf(t).slice().sort((a,b)=>b.rt-a.rt).forEach(p=>{if(L.length<MAXR&&slotInfo(L.concat([p.id])).c<=5)L.push(p.id)});return L}
 function tick(){if(!HOST)return;if(S.ph!="bid"||S.paused){if(Date.now()-(window.LB||0)>2000){window.LB=Date.now();bc()}return}
  const p=POOL[S.cur];const a=nextBid();
- if(!(CFG.mode=="multi")){const c=S.teams.filter(t=>!S.humans[t.i]&&t.i!=S.by&&canBid(t.i,a)&&worth(t,p)>=a);
+ if(aiOn()){const c=S.teams.filter(t=>isAI(t.i)&&t.i!=S.by&&canBid(t.i,a)&&worth(t,p)>=a);
   if(c.length&&Math.random()<.6){bid(c[Math.floor(Math.random()*c.length)].i);return}}
  S.t--;if(S.t<=0)hammer();else bc()}
 function hammer(){const p=POOL[S.cur];
@@ -465,7 +493,7 @@ function trChk(o){if(!S||S.ph=="lobby"||S.ph=="wait")return "The auction hasn't 
  {const b=trBalance(o);if(Math.abs(b.diff)>=.005)return "Not a fair trade: values must match exactly. "+TM[o.from][0]+" gives "+cr(b.out)+", gets "+cr(b.inn)+". "+(b.diff>0?TM[o.from][0]+" must add "+cr(b.diff)+" more (cash or players)":TM[o.to][0]+" must add "+cr(-b.diff)+" more (cash or players)")+"."}
  if(!o.give.every(id=>S.teams[o.from].sq.some(x=>x.id===id))||!o.get.every(id=>S.teams[o.to].sq.some(x=>x.id===id)))return "Those players are no longer in these squads";
  if(!isFinite(o.cash)||Math.abs(o.cash)>1000)return "Invalid cash amount";
- if(CFG.mode=="multi"&&(!S.humans[o.from]||!S.humans[o.to]))return "That team has no player in the room";
+ if(CFG.mode=="multi"&&(!(S.humans[o.from]||isAI(o.from))||!(S.humans[o.to]||isAI(o.to))))return "That team has no player in the room";
  return trFeas(o)}
 function trNorm(o){const u=a=>[...new Set((Array.isArray(a)?a:[]).map(Number).filter(Number.isInteger))];return{from:+o.from,to:+o.to,give:u(o.give),get:u(o.get),cash:Math.round((+o.cash||0)*100)/100}}
 function mv(p){return Math.max(.3,(p.rt-52)*.5)}
@@ -504,7 +532,7 @@ function trBal(){const o=trCur();const b=trBalance({...o,cash:0});const d=r2(b.r
 function trHtml(){
  const hist=(S.trh||[]).slice(0,10).map(x=>`<div class="it"><span>${esc(x)}</span></div>`).join("")||'<div style="color:var(--mu)">No trades yet</div>';
  if(ME<0)return`<b>Trades</b><div class="list">${hist}</div>`;
- const opts=S.teams.filter(t=>t.i!=ME&&(CFG.mode!="multi"||S.humans[t.i]));
+ const opts=S.teams.filter(t=>t.i!=ME&&(S.humans[t.i]||isAI(t.i)));
  if(TR.to>=0&&!opts.some(t=>t.i==TR.to)){TR.to=-1;TR.give=[];TR.get=[]}
  const my=S.teams[ME],pt=TR.to>=0?S.teams[TR.to]:null,inc=(S.trs||[]).filter(o=>o.to==ME),out=(S.trs||[]).filter(o=>o.from==ME),note=S.tn&&S.tn[ME];
  let h=`<div style="color:var(--mu);margin-bottom:6px">Swap players and/or cash with another team. Values must match exactly (e.g. a 19 Cr player for players and/or cash worth 19 Cr), and both teams must approve. Retained and bought players both count, at their price.</div>
@@ -536,19 +564,19 @@ function view(){if(!S)return;hm();if(!HOST&&ME>=0&&JOINED&&!(S.hid&&S.hid[ME]===
  if(TAB=="chat")window.CR=CHAT.length;const unread=CHAT.slice(window.CR||0).filter(c=>!c.sys).length;
  $("tbody").hidden=TAB=="chat";$("chatpane").hidden=TAB!="chat";
  $("tb").innerHTML=tabs.map(t=>`<button class="${TAB==t[0]?"on":""}" onclick="TAB='${t[0]}';view()">${t[0]=="chat"&&unread?t[1]+" ("+unread+")":t[0]=="tr"&&(S.trs||[]).some(o=>o.to==ME)?t[1]+" ("+(S.trs||[]).filter(o=>o.to==ME).length+")":t[1]}</button>`).join("");
-  const c=(CODE?`<div class="card row"><span class="chip" style="font-size:13px">Room <b>${esc(CODE)}</b></span><input readonly value="${esc(location.href.split("#")[0]+"#"+CODE)}" onclick="this.select()" style="flex:1;min-width:200px"><button onclick="cpLink(this)">Copy link</button></div>`:"")+(S.paused?'<div class="card hammer" style="background:#2a3566">⏸ Auction paused</div>':"");
+  const c=(CODE?`<div class="card row"><span class="chip" style="font-size:13px">Room <b>${esc(CODE)}</b></span>${/^https?:$/.test(location.protocol)?`<input readonly value="${esc(location.href.split("#")[0]+"#"+CODE)}" onclick="this.select()" style="flex:1;min-width:200px"><button onclick="cpLink(this)">Copy link</button>`:""}</div>`:"")+(S.paused?'<div class="card hammer" style="background:#2a3566">⏸ Auction paused</div>':"");
  if(c!==LC){LC=c;$("ctl").innerHTML=c}
- const sg=S.hist[0]||"";if(sg&&sg!==LH){LH=sg;beep(660,.08)}else if(!sg)LH="";
- if(S.ph=="bid"&&!S.paused&&S.t>=1&&S.t<=3){const k=(S.cur==null?"":JSON.stringify(S.cur))+"|"+S.t;if(k!==window.LTK){window.LTK=k;beep([0,2200,1800,1500][S.t],.09,"square",.12)}}else if(S.ph!="bid")window.LTK="";
- if(S.msg&&S.msg!==LM){LM=S.msg;beep(S.msg.includes("SOLD")?330:200,.35)}else if(!S.msg)LM="";
+ const sg=S.hist[0]||"";if(sg&&sg!==LH){LH=sg;sfx("bid")}else if(!sg)LH="";
+ if(S.ph=="bid"&&!S.paused&&S.t>=1&&S.t<=3){const k=(S.cur==null?"":JSON.stringify(S.cur))+"|"+S.t;if(k!==window.LTK){window.LTK=k;sfx("tick",S.t)}}else if(S.ph!="bid")window.LTK="";
+ if(S.msg&&S.msg!==LM){LM=S.msg;sfx(S.msg.includes("UNSOLD")?"unsold":"sold")}else if(!S.msg)LM="";
  let h="";
- if(TAB=="teams")h=`<div class="list">${S.teams.filter(t=>CFG.mode!="multi"||S.humans[t.i]).map(t=>{const v=sqView(t);return`<div class="it" style="cursor:pointer;border-left:4px solid ${t.col};background:color-mix(in srgb,${t.col} 24%,#141b30)" onclick="EXP=EXP==${t.i}?-1:${t.i};view()"><span><span class="chip" style="background:${t.col}">${t.c}</span>${S.humans[t.i]?`<span style="color:${S.on&&S.on[t.i]?"#1fd36b":"#ff4d5e"}">●</span> ${esc(S.humans[t.i])}`:"AI"} ${t.i==ME?'<span class="chip" style="background:#5a3b0a;color:#ffc629">YOU</span>':""}${t.i==S.ht?'<span class="chip" style="background:#3b2a5a;color:#c58aff">HOST</span>':""}${CFG.mode=="multi"&&S.ph!="lobby"&&S.humans[t.i]&&t.i!=S.ht&&(t.i==S.co||(S.co==null&&t.i==coOrder(S)[0]))?`<span class="chip" style="background:#1b4d4a;color:#6fe3d8">${t.i==S.co?"CO-HOST · acting":"CO-HOST · standby"}</span>`:""}${HOST&&S.humans[t.i]&&t.i!=ME?`<button style="padding:0 6px" onclick="event.stopPropagation();kick(${t.i})">✕</button>`:""}</span><span><span class="cr">${cr(t.purse)}</span> · ${v.n}/25 · OS ${v.os}/8 ${EXP==t.i?"▲":"▼"}</span></div>`+(EXP==t.i?`<div style="padding:6px 10px;background:#0d1328;border-radius:8px;margin-bottom:4px;border:1px solid ${t.col}">${sqHtml(t)}</div>`:"")}).join("")}</div>${(S.ns||Object.keys(S.specs||{}).length)?`<div style="color:var(--mu);margin-top:6px">👁 ${(S.ns||Object.keys(S.specs||{}).length).toLocaleString()} watching: ${Object.values(S.specs||{}).map(esc).join(", ")}${(S.ns||0)>Object.keys(S.specs||{}).length?" and "+((S.ns||0)-Object.keys(S.specs||{}).length).toLocaleString()+" more":""}</div>`:""}<div style="color:var(--mu);margin-top:6px;font-size:12px">🟢 active · 🔴 left · tap a team to see its squad</div>`;
+ if(TAB=="teams")h=`<div class="list">${S.teams.filter(t=>S.humans[t.i]||aiOn()).map(t=>{const v=sqView(t);return`<div class="it" style="cursor:pointer;border-left:4px solid ${t.col};background:color-mix(in srgb,${t.col} 24%,#141b30)" onclick="EXP=EXP==${t.i}?-1:${t.i};view()"><span><span class="chip" style="background:${t.col}">${t.c}</span>${S.humans[t.i]?`<span style="color:${S.on&&S.on[t.i]?"#1fd36b":"#ff4d5e"}">●</span> ${esc(S.humans[t.i])}`:isOpen(t.i)?'<span class="chip">Open for a player</span>':"AI"} ${t.i==ME?'<span class="chip" style="background:#5a3b0a;color:#ffc629">YOU</span>':""}${t.i==S.ht?'<span class="chip" style="background:#3b2a5a;color:#c58aff">HOST</span>':""}${CFG.mode=="multi"&&S.ph!="lobby"&&S.humans[t.i]&&t.i!=S.ht&&(t.i==S.co||(S.co==null&&t.i==coOrder(S)[0]))?`<span class="chip" style="background:#1b4d4a;color:#6fe3d8">${t.i==S.co?"CO-HOST · acting":"CO-HOST · standby"}</span>`:""}${HOST&&S.humans[t.i]&&t.i!=ME?`<button style="padding:0 6px" onclick="event.stopPropagation();kick(${t.i})">✕</button>`:""}${aiBtn(t.i)}</span><span><span class="cr">${cr(t.purse)}</span> · ${v.n}/25 · OS ${v.os}/8 ${EXP==t.i?"▲":"▼"}</span></div>`+(EXP==t.i?`<div style="padding:6px 10px;background:#0d1328;border-radius:8px;margin-bottom:4px;border:1px solid ${t.col}">${sqHtml(t)}</div>`:"")}).join("")}</div>${(S.ns||Object.keys(S.specs||{}).length)?`<div style="color:var(--mu);margin-top:6px">👁 ${(S.ns||Object.keys(S.specs||{}).length).toLocaleString()} watching: ${Object.values(S.specs||{}).map(esc).join(", ")}${(S.ns||0)>Object.keys(S.specs||{}).length?" and "+((S.ns||0)-Object.keys(S.specs||{}).length).toLocaleString()+" more":""}</div>`:""}<div style="color:var(--mu);margin-top:6px;font-size:12px">🟢 active · 🔴 left · tap a team to see its squad</div>`;
  if(TAB=="mine"){const o=my.sq.map(x=>({...POOL[x.id],pr:x.pr}));const cnt=k=>o.filter(p=>p.r==k).length;const mc=(my.col||(TM[ME]&&TM[ME][2])||"#ffc629");h=`<div class="row" style="margin-bottom:6px">${Object.keys(RN).map(k=>`<span class="chip" style="background:${RC[k]};color:#fff">${RN[k]} ${cnt(k)}</span>`).join("")}<span class="chip">OS ${o.filter(p=>p.os).length}/8</span><span class="chip">Slots left ${25-o.length}</span></div><div class="list">${o.map(p=>`<div class="it" style="border-left:4px solid ${mc};background:color-mix(in srgb,${mc} 24%,#0d1328);--rc:${mc}"><span>${pn(p)} ${rch(p.r)}${p.os?'<span class="chip">OS</span>':""}</span><span class="cr">${cr(p.pr)}</span></div>`).join("")||"No players yet"}</div>`}
  if(TAB=="up")h=`<div style="color:var(--mu);margin-bottom:6px">${S.nx!=null&&POOL[S.nx]?`Next up: <b style="color:var(--ac)">${esc(POOL[S.nx].n)}</b> · `:""}Later players are drawn randomly from the current set.</div><div class="list">${S.sets.map((s,i)=>s.q.length?`<div style="margin-top:6px"><b style="color:var(--ac)">${esc(s.n)}</b> <span class="chip">${s.q.length}</span></div>`+s.q.map(id=>`<div class="it" style="align-items:center"><span class="upn">${upPic(POOL[id])}${esc(POOL[id].n)} <span class="chip">${RN[POOL[id].r]}</span>${POOL[id].os?'<span class="chip">OS</span>':""}</span><span class="cr">${cr(bs(id))}</span></div>`).join(""):"").join("")}</div>`;
  if(TAB=="sold")h=`<div class="list">${S.sold.slice().reverse().map(s=>`<div class="it"><span>${esc(POOL[s.id].n)}</span><span>${TM[s.t][0]} · <span class="cr">${cr(s.pr)}</span></span></div>`).join("")||"Nothing sold yet"}</div>`;
  if(TAB=="uns")h=`<div style="color:var(--mu);margin-bottom:6px">Players who received no bids <span class="chip">${S.uns.length}</span></div><div class="list">${S.uns.slice().reverse().map(i=>`<div class="it"><span>${esc(POOL[i].n)} <span class="chip">${RN[POOL[i].r]}</span>${POOL[i].os?'<span class="chip">OS</span>':""}</span><span style="color:var(--mu)">Base <span class="cr">${cr(bs(i))}</span></span></div>`).join("")||"No unsold players yet"}</div>`;
  if(TAB=="top"){const tp=S.sold.slice().sort((a,b)=>b.pr-a.pr).slice(0,10);h=`<div style="color:var(--mu);margin-bottom:6px">Most expensive buys of the auction</div><div class="list">${tp.map((x,i)=>`<div class="it"><span><b style="color:var(--ac)">${["🥇","🥈","🥉"][i]||"#"+(i+1)}</b> ${esc(POOL[x.id].n)} <span class="chip">${RN[POOL[x.id].r]}</span>${POOL[x.id].os?'<span class="chip">OS</span>':""}</span><span><span class="chip" style="background:${TM[x.t][2]}">${TM[x.t][0]}</span><span class="cr">${cr(x.pr)}</span></span></div>`).join("")||"Nothing sold yet"}</div>`}
- if(TAB=="res"){const rs=S.teams.filter(t=>CFG.mode!="multi"||S.humans[t.i]).map(t=>({t,r:rate(t)})).sort((a,b)=>b.r-a.r);const ex=S.sold.slice().sort((a,b)=>b.pr-a.pr)[0];
+ if(TAB=="res"){const rs=S.teams.filter(t=>S.humans[t.i]||aiOn()).map(t=>({t,r:rate(t)})).sort((a,b)=>b.r-a.r);const ex=S.sold.slice().sort((a,b)=>b.pr-a.pr)[0];
   h=`<div class="list">${rs.map(x=>`<div class="it"><span>${x.t.c} ${S.humans[x.t.i]?"👤":""}</span><span><b>${x.r.toFixed(1)}</b>/10 · left ${cr(x.t.purse)}</span></div>`).join("")}</div>${ex?`<div style="margin-top:8px">💰 Most expensive: <b>${esc(POOL[ex.id].n)}</b> to ${TM[ex.t][0]} for ${cr(ex.pr)}</div>`:""}<div style="color:var(--mu);margin-top:4px">Live ratings update after each purchase.</div>`}
  if(TAB=="tr")h=trHtml();const key=TAB+"|"+h.replace(/ value="[^"]*"/g,"");if(key!==window.LK){const ol=$("tbody").querySelector(".list"),ost=ol&&window.LTB==TAB?ol.scrollTop:0;$("tbody").innerHTML=h;window.LTB=TAB;window.LK=key;const nl=$("tbody").querySelector(".list");if(nl&&ost)nl.scrollTop=ost}chatDraw()}
 // ---- sign-in + private progress (data/users/<id>/ is private to each person) ----
@@ -559,7 +587,7 @@ async function dset(k,o){try{localStorage.setItem("iplauc:"+k,JSON.stringify(o))
 async function ddel(k){try{localStorage.removeItem("iplauc:"+k)}catch(e){}}
 function saveProfile(){dset("profile",{name:(CFG.name||"").trim().slice(0,16),at:Date.now()})}
 function okName(errId){const v=(CFG.name||"").trim();const e=$(errId);if(!v){if(e)e.textContent="Please enter your name to continue.";const i=$(errId=="nmErr"?"nm":"jnm");if(i&&i.focus)i.focus();return false}if(e)e.textContent="";CFG.name=v.slice(0,16);return true}
-function nmChk(){const v=(CFG.name||"").trim();const b=$("goBtn");if(b)b.disabled=!v;const j=$("jBtn");if(j){const h=S&&S.humans||{};j.disabled=!v||!GOT||!(TM.some((t,i)=>!h[i])||(S.hid&&Object.keys(S.hid).some(t=>h[t]&&S.hid[t]===MYID)))}["nmErr","jnmErr"].forEach(i=>{const e=$(i);if(e&&v)e.textContent=""})}
+function nmChk(){const v=(CFG.name||"").trim();const b=$("goBtn");if(b)b.disabled=!v;const j=$("jBtn");if(j){const h=S&&S.humans||{};j.disabled=!v||!GOT||!(TM.some((t,i)=>!h[i]&&!aiLocked(i))||(S.hid&&Object.keys(S.hid).some(t=>h[t]&&S.hid[t]===MYID)))}["nmErr","jnmErr"].forEach(i=>{const e=$(i);if(e&&v)e.textContent=""})}
 function acctBar(){return""}
 async function authInit(){
  let id="";try{id=localStorage.getItem("iplauc:id")||""}catch(e){}
@@ -607,20 +635,21 @@ const blankS=()=>({teams:TM.map((t,i)=>({i,c:t[0],n:t[1],col:t[2],purse:0,sq:[]}
 function peek(){if(!ROOM)return;const now=Date.now();if(now<(window.NPK||0))return;window.PKN=GOT?0:(window.PKN||0)+1;const gap=GOT?25000:Math.min(15000,2500*Math.pow(1.4,window.PKN));window.NPK=now+gap*(.7+Math.random()*.6);try{ROOM.emit("join",{peek:1})}catch(e){}}
 function nmv(){const e=$("jnm");if(e)CFG.name=e.value}
 function joinPage(){
- {const ae=document.activeElement;if(ae&&ae.id=="jnm"){CFG.name=ae.value;nmChk();return}}
- const h=S&&S.humans||{};const free=TM.map((t,i)=>i).filter(i=>!h[i]);
+ const ae=document.activeElement,typing=ae&&ae.id=="jnm",caret=typing?ae.selectionStart:0;if(typing){CFG.name=ae.value;if(!GOT){nmChk();return}}
+ const h=S&&S.humans||{};const free=TM.map((t,i)=>i).filter(i=>!h[i]&&!aiLocked(i));
  const mine=GOT&&S.hid?Object.keys(S.hid).find(t=>h[t]&&S.hid[t]===MYID):null;
- if(mine!=null)CFG.team=+mine;else if(GOT&&(h[CFG.team]||CFG.team==null)&&free.length)CFG.team=free[0];
+ if(mine!=null)CFG.team=+mine;else if(GOT&&(h[CFG.team]||aiLocked(CFG.team)||CFG.team==null)&&free.length)CFG.team=free[0];
  const ph=GOT?(S.ph=="lobby"?"in the lobby":S.over?"finished":"auction in progress"):"connecting to host…";
  $("app").innerHTML=`${acctBar()}<div class="card"><b>Join room ${esc(CODE)}</b> <span class="chip">${ph}</span>
  <div style="margin:8px 0"><label>Your name</label><input id="jnm" value="${esc(CFG.name)}" maxlength="16" placeholder="Enter your name (required)" oninput="CFG.name=this.value;nmChk()"><div id="jnmErr" style="color:var(--rd);font-size:12px;min-height:14px"></div></div>
  ${mine!=null?`<div class="chip" style="background:#1b4d2b;margin:4px 0">Welcome back! Your team and progress are kept.</div>`:""}<label>${mine!=null?"Your team":"Pick a free team"}${GOT&&S.ph!="lobby"&&mine==null?" (you take over its squad and purse as they are now)":""}</label>
- <div class="teams">${TM.map((t,i)=>{const o=GOT&&(mine!=null?i!=mine:h[i]);const sq=GOT&&S.teams&&S.teams[i]?S.teams[i]:null;return`<div class="t ${i==CFG.team&&!o?"on":""}" style="${o?"opacity:.4;cursor:not-allowed":""}" onclick="${o?"":"nmv();CFG.team="+i+";joinPage()"}">${lgo(i)}${t[1]}${o?`<div style="color:var(--mu);font-size:11px">${esc(h[i])}</div>`:(sq&&S.ph!="lobby"?`<div style="color:var(--mu);font-size:11px">${sq.sq.length} pl · ${cr(sq.purse)}</div>`:"")}</div>`}).join("")}</div>
+ <div class="teams">${TM.map((t,i)=>{const o=GOT&&(mine!=null?i!=mine:(h[i]||aiLocked(i)));const sq=GOT&&S.teams&&S.teams[i]?S.teams[i]:null;return`<div class="t ${i==CFG.team&&!o?"on":""}" style="${o?"opacity:.4;cursor:not-allowed":""}" onclick="${o?"":"nmv();CFG.team="+i+";joinPage()"}">${lgo(i)}${t[1]}${o?`<div style="color:var(--mu);font-size:11px">${h[i]?esc(h[i]):aiLocked(i)?"AI":""}</div>`:(sq&&S.ph!="lobby"?`<div style="color:var(--mu);font-size:11px">${sq.sq.length} pl · ${cr(sq.purse)}</div>`:"")}</div>`}).join("")}</div>
  ${PMSG?`<div style="color:var(--rd);margin-top:8px">${esc(PMSG)}</div>`:""}
  ${ROOM&&ROOM.stat&&!GOT?`<div style="color:var(--mu);font-size:12px;margin-top:6px">⚙ ${esc(ROOM.stat)}</div>`:""}
  ${!GOT&&window.HAWAY?`<div class="card" style="margin-top:10px;border-color:var(--ac)"><b>Host seems to be away</b><div style="color:var(--mu);margin:4px 0 8px">Nobody has answered for a while. You can start this room yourself with the same code and link: friends who open it will join you, and the original host can still rejoin.</div><button class="p" onclick="hostHere()">👑 Host this room myself</button></div>`:""}
- ${GOT&&!free.length?'<div style="color:var(--mu);margin-top:8px">All teams are taken. Wait for the host to free one or spectate.</div>':""}
+ ${GOT&&!free.length?'<div style="color:var(--mu);margin-top:8px">${S.ai?"Every team is held by a player or the AI. Ask the host to tap Remove AI in the Teams tab, or spectate.":"All teams are taken. Wait for the host to free one or spectate."}</div>':""}
  <div class="row" style="margin-top:10px"><button class="p" id="jBtn" ${GOT&&(free.length||mine!=null)&&(CFG.name||"").trim()?"":"disabled"} onclick="doJoin()">${mine!=null?"Continue as ":"Join as "}${GOT&&TM[CFG.team]&&(free.length||mine!=null)?esc(TM[CFG.team][1]):"…"}</button><button onclick="doSpec()">👁 Spectate only</button><span class="sp"></span><button onclick="ownGame()">Set up my own auction</button></div></div>`;
+ if(typing){const n=$("jnm");n.focus();n.setSelectionRange(caret,caret)}
 }
 async function startPick(){
  window.NPK=0;window.PKN=0;PICK=1;JOINED=0;JOINING=0;GOT=0;PMSG="";AWAY=false;HOST=false;CFG.rm="official";CFG.mode="multi";ME=-1;S=blankS();
@@ -641,7 +670,7 @@ function hostHere(){
 }
 function startHB(){startWD();clearInterval(HB);HB=setInterval(()=>{try{ROOM.emit("hb",{team:ME})}catch(e){}},3000)}
 function doJoin(){
- nmv();if(!okName("jnmErr"))return;const mine=S.hid&&S.hid[CFG.team]===MYID&&S.humans[CFG.team];if(!GOT||(S.humans[CFG.team]&&!mine))return;saveProfile();
+ nmv();if(!okName("jnmErr"))return;const mine=S.hid&&S.hid[CFG.team]===MYID&&S.humans[CFG.team];if(!GOT||((S.humans[CFG.team]||aiLocked(CFG.team))&&!mine))return;saveProfile();
  ME=CFG.team;JOINING=1;PICK=0;PMSG="";clearInterval(PK);let n=0;
  const send=()=>{try{ROOM.emit("join",{team:ME,name:CFG.name.trim().slice(0,16)})}catch(e){}};send();
  $("app").innerHTML=`<div class="card">Joining as <b>${esc(TM[ME][1])}</b>…</div>`;
@@ -668,10 +697,16 @@ function mpRetHtml(){if(CFG.rm!="custom"||ME==null||ME<0||!S||S.ph!="lobby"||!TM
  <div style="color:var(--mu);margin:6px 0">Only you can change your team's retentions, and only before the host starts. Capped slabs by pick order: 18, 14, 11, 18, 14 Cr; first 2 uncapped 4 Cr each; a 3rd uncapped counts as capped. Unticked players go into the auction.</div>
  ${MPMSG?`<div style="color:var(--rd);margin-bottom:6px">${esc(MPMSG)}</div>`:""}
  <div class="rt">${L.map(p=>{const on=k.includes(p.id);return`<label class="it" style="cursor:pointer;color:var(--tx);font-size:14px;margin:0"><span><input type="checkbox" style="width:auto;margin-right:8px" ${on?"checked":""} onchange="mpTog(${p.id})">${pn(p)} <span class="chip">${RN[p.r]}</span>${p.u?'<span class="chip">Uncapped</span>':'<span class="chip">Capped</span>'}${p.os?'<span class="chip">OS</span>':""}</span><span class="cr">${on?cr(m[p.id]):""}</span></label>`}).join("")}</div></div>`}
-function mpSetRM(m){if(!HOST||!S||S.ph!="lobby")return;CFG.rm=m;CFG.rmsg="";bc()}
-function mpModeHtml(){if(!S||S.ph!="lobby")return"";const m=CFG.rm,c=m=="custom",z=m=="zero";
- if(HOST)return`<div class="card"><div class="sec">🧢 Retentions</div><div class="seg"><button class="${m=="official"||(!c&&!z)?"on":""}" onclick="mpSetRM('official')">Official IPL list</button><button class="${c?"on":""}" onclick="mpSetRM('custom')">Custom - everyone picks</button><button class="${z?"on":""}" onclick="mpSetRM('zero')">0 retentions</button></div><div style="color:var(--mu);margin-top:8px">${c?"Each player chooses their own team's retentions below before you start.":z?"No retentions: every team starts with a full ₹120 Cr purse and an empty squad, and all players go to auction.":"Every team starts with its official retained squad and purse."}</div></div>`;
- return`<div class="card"><span class="chip">Retentions: ${c?"Custom - pick your own":z?"0 retentions (full purse)":"Official IPL list"}</span></div>`}
+const RMN={official:"Official IPL list",custom:"Custom - everyone picks",zero:"0 retentions"};
+function mpSetRM(m){if(!HOST||!S||S.ph!="lobby")return;S.ai=false;S.open=[];CFG.rm=m;CFG.rmsg="";bc()}
+function mpSetAI(){if(!HOST||!S||S.ph!="lobby")return;S.ai=true;bc()}
+function mpSetSub(m){if(!HOST||!S||S.ph!="lobby")return;CFG.rm=m;CFG.rmsg="";bc()}
+function mpSetDiff(d){if(!HOST||!S||S.ph!="lobby")return;CFG.diff=S.diff=d;bc()}
+function mpModeHtml(){if(!S||S.ph!="lobby")return"";const m=CFG.rm,ai=!!S.ai,c=m=="custom",z=m=="zero";
+ const info=c?"Each player chooses their own team's retentions below before you start."+(ai?" AI teams keep their best players within the same limits.":""):z?"No retentions: every team starts with a full ₹120 Cr purse and an empty squad, and all players go to auction.":"Every team starts with its official retained squad and purse.";
+ if(!HOST)return`<div class="card"><span class="chip">${ai?"Friends + AI · ":"Retentions: "}${z?"0 retentions (full purse)":c?"Custom - pick your own":"Official IPL list"}</span></div>`;
+ const row=(fn,on)=>Object.keys(RMN).map(k=>`<button class="${on&&m==k?"on":""}" onclick="${fn}('${k}')">${RMN[k]}</button>`).join("");
+ return`<div class="card"><div class="sec">🧢 Retentions</div><div class="seg">${row("mpSetRM",!ai)}<button class="${ai?"on":""}" onclick="mpSetAI()">🤖 Friends + AI</button></div>${ai?`<div style="margin-top:10px;padding:10px;border:1px dashed #7c5cff;border-radius:12px"><div style="color:var(--mu);margin-bottom:8px">When you start, the AI runs every team nobody has taken. If a friend arrives late, tap <b>Remove AI</b> on a team so they can join it.</div><label>Retentions</label><div class="seg">${row("mpSetSub",true)}</div><label style="margin-top:8px">AI difficulty</label>${seg([["Easy","🟢 Easy"],["Medium","🟡 Medium"],["Hard","🟠 Hard"],["Expert","🔴 Expert"]],S.diff,"mpSetDiff")}</div>`:""}<div style="color:var(--mu);margin-top:8px">${info}</div></div>`}
 function drawRet(){const e=$("hret")||$("gret");if(e)e.innerHTML=mpModeHtml()+mpRetHtml()}
 function lobbyJoin(){hm();$("app").innerHTML=`<div class="card">Joined room <b>${esc(CODE)}</b>. Waiting for the host to start… ${ME>=0?"(you control "+esc(TM[ME][1])+")":"(spectating)"}</div><div id="gret"></div>${chatBox()}`;chatInit();drawRet()}
 </script></body></html>
