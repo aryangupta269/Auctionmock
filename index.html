@@ -30,6 +30,15 @@ button:disabled{opacity:.4;cursor:not-allowed}button{touch-action:manipulation}.
 #chatlog{height:250px;overflow:auto;font-size:13px;background:#0d1328;border-radius:8px;padding:6px}
 #chatlog div{padding:1px 0}.sys{color:var(--ac)}
 .hammer{font-size:22px;font-weight:800;text-align:center;padding:6px;border-radius:10px;animation:pop .5s}
+.hmr{position:absolute;left:calc(50% - 30px);top:2px;font-size:68px;line-height:1;z-index:3;pointer-events:none;transform-origin:85% 85%;animation:hmrs 1.5s ease-in forwards;filter:drop-shadow(0 4px 6px #0008)}
+@keyframes hmrs{0%{transform:rotate(60deg) scale(1.3);opacity:0}12%{opacity:1}35%{transform:rotate(60deg) scale(1.3)}48%{transform:rotate(-12deg) scale(1)}54%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}70%{transform:rotate(-4deg);opacity:1}100%{transform:rotate(-4deg);opacity:0}}
+.hit{position:absolute;left:50%;top:42%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;border:3px solid #ffe08a;opacity:0;pointer-events:none;animation:hit .8s .7s ease-out}
+@keyframes hit{0%{transform:scale(.3);opacity:1}100%{transform:scale(10);opacity:0}}
+@keyframes shk{0%,100%{transform:translate(0,0)}25%{transform:translate(-4px,3px)}50%{transform:translate(4px,-3px)}75%{transform:translate(-2px,2px)}}
+.sold.hs b{animation:sd .35s .62s both}
+@keyframes sd{from{transform:scale(2);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes lcp{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.lc{animation:lcp .5s ease-in-out infinite}
 @keyframes pop{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
 .rt{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;max-height:260px;overflow:auto}
 .rt label{display:flex;gap:6px;align-items:center;background:var(--card2);padding:6px;border-radius:8px;color:var(--tx);margin:0}.rt input{width:auto}
@@ -518,7 +527,7 @@ function knock(at,v){const n=Math.floor(AC.sampleRate*.05),b=AC.createBuffer(1,n
 function sfx(name,left){if(!SND)return;try{audio();
  if(name=="bid"){tone(784,0,.12,.16,"triangle");tone(1175,.07,.22,.14,"triangle")}
  else if(name=="tick"){const f=[0,1320,1100,920][left];tone(f,0,.09,.22,"triangle",f*.8);if(left==1)tone(f,.16,.09,.18,"triangle",f*.8)}
- else if(name=="sold"){knock(0,.8);knock(.17,.9);[523,659,784,1047].forEach((f,i)=>{tone(f,.34+i*.09,.35,.14,"triangle");tone(f*2,.34+i*.09,.2,.035)});[523,659,784].forEach(f=>tone(f,.72,.7,.08,"sawtooth"))}
+ else if(name=="sold"){knock(.68,1);tone(80,.68,.35,.6,"sine",40);knock(.85,.8);[523,659,784,1047].forEach((f,i)=>{tone(f,1.05+i*.09,.35,.14,"triangle");tone(f*2,1.05+i*.09,.2,.035)});[523,659,784].forEach(f=>tone(f,1.43,.7,.08,"sawtooth"))}
  else{knock(0,.6);tone(392,.18,.28,.14,"triangle");tone(311,.4,.5,.14,"triangle",290)}
 }catch(e){}}
 let LN=0;
@@ -529,7 +538,7 @@ const TCX={MI:"#2f8cff",GT:"#4f8de8",KKR:"#a77bf0",DC:"#3fa9ff"};
 let TCN=null;function tcn(h){if(!TCN){TCN=new RegExp(TM.map(t=>t[1]).sort((a,b)=>b.length-a.length).join("|"),"g")}return h.replace(TCN,m=>{const t=TM.find(x=>x[1]==m);return`<b style="color:${TCX[t[0]]||lite(t[2])}">${m}</b>`})}
 function sysLine(t){const q=t.split("|");if(q[0]=="SOLD")return`<div class="sl"><div><span class="chip" style="background:${TM[+q[4]][2]};margin:0;font-size:15px;font-weight:700;padding:3px 12px">${esc(q[2])}${q[5]?" ("+esc(q[5])+")":""}</span></div><div style="margin-top:3px"><b>${esc(q[1])}</b> → <span class="cr">${esc(q[3])}</span></div></div>`;if(q[0]=="UNSOLD")return`<div style="color:var(--rd)">✕ ${esc(q[1])} went UNSOLD</div>`;if(t.includes(" bid "))return`<div style="color:var(--mu)">${tcn(esc(t))}</div>`;return`<div class="sys">• ${tcn(esc(t))}</div>`}
 function fi(d){return d<1?Math.round(d*100)+"L":(+d.toFixed(2))+"Cr"}
-function banner(){const r=S.res;if(!r)return`<div class="hammer" style="background:#2a3566">${esc(S.msg)}</div>`;if(r.t=="uns")return`<div class="sold" style="background:#222a44"><b style="color:#9aa3c4">UNSOLD</b>No bids received</div>`;const cf=Array.from({length:26},(_,i)=>`<i class="cf" style="left:${(i*37)%100}%;background:${["#ffc629","#1fd36b","#ff4d5e","#4da3ff","#fff"][i%5]};animation-delay:${(i%7)*.12}s"></i>`).join("");return`<div class="sold">${cf}<b>SOLD!</b><div class="big">${cr(r.pr)}</div><span class="chip" style="background:${TM[r.team][2]};font-size:14px">${esc(TM[r.team][1])}</span></div>`}
+function banner(){const r=S.res;if(!r)return`<div class="hammer" style="background:#2a3566">${esc(S.msg)}</div>`;if(r.t=="uns")return`<div class="sold" style="background:#222a44"><b style="color:#9aa3c4">UNSOLD</b>No bids received</div>`;const cf=Array.from({length:26},(_,i)=>`<i class="cf" style="left:${(i*37)%100}%;background:${["#ffc629","#1fd36b","#ff4d5e","#4da3ff","#fff"][i%5]};animation-delay:${(i%7)*.12}s"></i>`).join("");return`<div class="sold hs" style="animation:pop .5s,shk .3s .7s">${cf}<span class="hmr">🔨</span><i class="hit"></i><b>SOLD!</b><div class="big">${cr(r.pr)}</div><span class="chip" style="background:${TM[r.team][2]};font-size:14px">${esc(TM[r.team][1])}</span></div>`}
 function sqHtml(t){const o=t.sq.map(x=>({...POOL[x.id],pr:x.pr}));if(!o.length)return"No players yet";const sp=o.reduce((a,b)=>a+b.pr,0);let h=`<div style="color:var(--mu);margin-bottom:4px">OS ${o.filter(p=>p.os).length}/8 · Purse <span class="cr">${cr(t.purse)}</span> · Spent <span class="cr">${cr(sp)}</span></div>`;for(const r of "BKAPS"){const l=o.filter(p=>p.r==r);if(l.length)h+=`<div style="color:var(--ac);font-size:12px;margin-top:4px">${RN[r].toUpperCase()} (${l.length})</div>`+l.map(p=>`<div class="it" style="border-left:4px solid ${t.col};background:color-mix(in srgb,${t.col} 24%,#0d1328);--rc:${t.col}"><span>${pn(p)}${p.os?' <span class="chip">OS</span>':""}</span><span class="cr">${cr(p.pr)}</span></div>`).join("")}return h}
 const isAdm=()=>ADM()&&!(S&&S.acting&&ME!==S.ht);
 function kickSpec(k){if(!isAdm()||!S||!S.specs||!S.specs[k])return;pL(S.specs[k]+" was removed by the host");S.bans=[...(S.bans||[]),k];delete S.specs[k];S.ns=Math.max(0,(S.ns||0)-1);bc()}
@@ -547,7 +556,7 @@ function themeSel(){return `<select title="Theme" aria-label="Theme" onchange="s
 function hm(){const e=$("hm");if(!e)return;let h="";if(S){const live=S.ph!="lobby";let b="";if(ADM()&&!S.over&&live)b+=`<button onclick="pz()" style="${S.paused?hb("#16a34a"):hb("#ec4899")}">${S.paused?"Resume":"Pause"}</button>`;if(ADM()&&!S.over)b+=`<select title="Bid timer" aria-label="Bid timer" onchange="setTm(this.value)" style="width:auto;padding:8px 10px;border-radius:99px;font-weight:700;background:#0e7490;color:#fff;border-color:#22d3ee">${[5,8,10,15,20,25,30,45,60].concat([5,8,10,15,20,25,30,45,60].includes(S.tm)?[]:[S.tm]).sort((a,b)=>a-b).map(x=>`<option value="${x}" ${x==S.tm?"selected":""}>${x}s</option>`).join("")}</select>`;if(ADM()&&!S.over&&live)b+=`<button onclick="endA()" style="${hb(ENDC?"#991b1b":"#e11d2e")}">${ENDC?"Confirm end?":"End"}</button>`;b+=`<button onclick="SND=!SND;view()" title="${SND?"Sound on":"Sound off"}" aria-label="${SND?"Sound on":"Sound off"}" style="${hb("#ffffff","#111")};padding:8px 11px">${SPK(SND)}</button>`;if(CFG.mode=="multi"&&S.humans){const hs=Object.keys(S.humans),on=hs.filter(t=>t==ME||(S.on&&S.on[t])).length;b+=`<span class="chip" title="Active players / players who joined as a team" style="font-size:13px;padding:6px 10px">Active players ${on}/${hs.length}</span>`}
  const R="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end";h=`<div style="${R}">${themeSel()}<button onclick="home()" style="${hb("#f97316")}">Home</button></div><div style="${R}">${b}</div>`}else h=themeSel();if(h!==HC){HC=h;e.innerHTML=h}}
 function home(){resetChat();if(HOST&&S&&S.ph!="lobby"&&S.ph!="end")try{doSave()}catch(e){}clearInterval(TICK);clearInterval(HB);AWAY=true;try{if(ROOM&&ROOM.leave)ROOM.leave()}catch(e){}ROOM=null;S=null;ME=null;HOST=true;CHAT=[];seen={};LC="";LN=0;if(location.hash)history.replaceState(null,"",location.pathname+location.search);setup();hm();setTimeout(refreshRes,600)}
-function pz(){if(!HOST||!isAdm())return;S.paused=!S.paused;pL(S.paused?"Auction paused":"Auction resumed");bc()}
+function pz(){if(!HOST||!isAdm())return;S.paused=!S.paused;pL(S.paused?"Auction paused":"Auction resumed");bc();if(!S.paused){try{clearInterval(TICK);TICK=startTicker()}catch(e){}if(S.ph=="gap"||S.ph=="idle"){if(window.NXP){window.NXP=0;next()}else window.WGP=Math.max(window.WGP||0,3)}else window.NXP=0}}
 function endA(){if(!HOST||!isAdm())return;if(!ENDC){ENDC=1;view();setTimeout(()=>{ENDC=0;view()},4000);return}ENDC=0;S.over=true;S.ph="end";S.cur=null;pL("Auction ended by host");bc()}
 function setTm(v){if(!isAdm())return;S.tm=+v;CFG.timer=+v;pL("Host changed bid timer to "+v+"s");if(S.ph=="bid"&&S.t>S.tm)S.t=S.tm;bc()}
 let S=null,CFG={mode:"solo",name:"",team:2,purse:120,timer:10,diff:"Medium",ret:[],rm:"official",keepL:{},rmsg:"",re:null},ME=null,HOST=true,ROOM=null,CODE="",CHAT=[],TAB="teams",TICK=null,seen={};
@@ -571,8 +580,7 @@ function setup(){
 
  const T=TM[CFG.team];
  $("app").innerHTML=`${acctBar()}${resCard()}
- <div class="logo">${LOGO(104,"m")}<div class="logo-t"><div class="logo-a">MOCK</div><div class="logo-b">AUCTION</div><div class="logo-c">IPL 2027 · MEGA AUCTION SIMULATOR</div></div></div>
- <div class="hero"><div class="hero-t">The ultimate <b>mega auction</b></div><div class="hero-s">Build a 25-man squad, outbid 9 franchises and chase the best rating.</div></div>
+ <div class="logo">${LOGO(104,"m")}<div class="logo-t"><div class="logo-a">MOCK</div><div class="logo-b">AUCTION</div><div class="logo-c">IPL 2027 · AUCTION SIMULATOR</div></div></div>
  <div class="card"><div class="sec"><span class="n">1</span>Who are you?</div>
   <input id="nm" value="${esc(CFG.name)}" maxlength="16" placeholder="Enter your name" oninput="CFG.name=this.value;nmChk()"><div id="nmErr" style="color:var(--rd);font-size:12px;min-height:14px"></div>
   <div class="sec" style="margin-top:10px"><span class="n">2</span>Game mode</div>
@@ -825,7 +833,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S){try{vi
 let NXF=0;
 function next(){try{next0();NXF=0}catch(e){console.error("next",e);if(++NXF<20)setTimeout(next,1500)}}
 function next0(){WC={};
- if(!HOST||!S||S.over)return;if(S.paused){setTimeout(next,500);return}
+ if(!HOST||!S||S.over)return;if(S.paused){window.NXP=1;return}
  S.rtmM=CFG.rm=="custom"?1:0;if(accStart())return;
  if(S.aq&&!S.aq.length){S.aq=null;if(S.tm0){S.tm=S.tm0;S.tm0=0}pL("Accelerated round finished. Regular sets continue")}
  let r=S.aq&&S.aq.length?{id:S.aq.shift(),si:S.si}:S.nx!=null?{id:S.nx,si:S.nsi}:pickQ(S.si);if(r&&ownedSet().has(r.id))r=pickQ(S.si);
@@ -1093,15 +1101,18 @@ function xiOf(t){const o=t.sq.map(x=>POOL[x.id]).sort((a,b)=>b.rt-a.rt),xi=[],us
  const add=p=>{if(!p||used.has(p.id)||xi.length>=11||(p.os&&os>=4))return false;xi.push(p);used.add(p.id);if(p.os)os++;return true};
  add(o.find(p=>p.r=="K"));let n=0;o.filter(p=>p.r=="P"||p.r=="S").forEach(p=>{if(n<3&&add(p))n++});
  n=0;o.filter(p=>p.r=="P"||p.r=="S"||p.r=="A").forEach(p=>{if(n<2&&add(p))n++});o.forEach(p=>add(p));
- return{xi:xi.sort((a,b)=>b.rt-a.rt),bench:o.filter(p=>!used.has(p.id)).slice(0,5)}}
+ // Impact Player: a 12th player from the bench can replace one of the XI (overseas limit stays 4 on the field, 5+ bowling options kept)
+ let imp=null,rep=null;const bn=o.filter(p=>!used.has(p.id)),isB=p=>p.r=="P"||p.r=="S"||p.r=="A",isPS=p=>p.r=="P"||p.r=="S";
+ for(const c of bn.slice(0,4)){const osn=xi.filter(p=>p.os).length,cand=xi.filter(p=>p.r!="K"&&(!c.os||osn<4||p.os)&&xi.filter(isB).length-(isB(p)?1:0)+(isB(c)?1:0)>=5&&xi.filter(isPS).length-(isPS(p)?1:0)+(isPS(c)?1:0)>=3).sort((a,b)=>a.rt-b.rt)[0];if(cand&&c.rt>cand.rt){imp=c;rep=cand;break}}
+ return{xi:xi.sort((a,b)=>b.rt-a.rt),bench:bn.filter(p=>p!==imp).slice(0,5),imp,rep}}
 // fair rating: same rules for every team. Best legal XI (1 keeper, 3+ pace/spin, 5+ bowling options, max 4 overseas) + bench depth
 function ratingInfo(t){const z={score:0,xi:[],bench:[],bat:0,bowl:0,depth:0,os:0};if(!t.sq.length)return z;
- const{xi,bench}=xiOf(t),mean=(a,d)=>a.reduce((x,p)=>x+p.rt,0)/d,m10=v=>Math.max(0,Math.min(10,(v-40)/6));
- const base=(mean(xi,11)-40)/5.2,k=xi.some(p=>p.r=="K"),ps=xi.filter(p=>p.r=="P"||p.r=="S").length,bo=xi.filter(p=>p.r=="P"||p.r=="S"||p.r=="A").length;
+ const{xi,bench,imp,rep}=xiOf(t),up=imp?imp.rt-rep.rt:0,mean=(a,d)=>a.reduce((x,p)=>x+p.rt,0)/d,m10=v=>Math.max(0,Math.min(10,(v-40)/6));
+ const base=(mean(xi,11)+up*.75/11-40)/5.2,k=xi.some(p=>p.r=="K"),ps=xi.filter(p=>p.r=="P"||p.r=="S").length,bo=xi.filter(p=>p.r=="P"||p.r=="S"||p.r=="A").length;
  const pen=(k?0:.6)+Math.max(0,3-ps)*.4+Math.max(0,5-bo)*.3,bavg=bench.length?mean(bench,bench.length):0;
  const bb=bench.length?Math.max(-.4,Math.min(.4,(bavg-55)/40))*(bench.length/5):-.4,short=S&&S.over?Math.max(0,18-t.sq.length)*.15:0;
  const bat=xi.filter(p=>p.r=="B"||p.r=="K"||p.r=="A").slice(0,6),bw=xi.filter(p=>p.r=="P"||p.r=="S"||p.r=="A").slice(0,5);
- return{score:Math.min(10,Math.max(0,base+bb-pen-short)),xi,bench,bat:m10(mean(bat,6)),bowl:m10(mean(bw,5)),depth:bench.length?m10(bavg):0,os:xi.filter(p=>p.os).length}}
+ return{score:Math.min(10,Math.max(0,base+bb-pen-short)),xi,bench,impact:imp,bat:m10(mean(bat,6)),bowl:m10(mean(bw,5)),depth:bench.length?m10(bavg):0,os:xi.filter(p=>p.os).length}}
 function rate(t){return ratingInfo(t).score}
 
 // ---- Results: performance-based (IPL + international + SMAT for Indians), not star ratings ----
@@ -1121,6 +1132,7 @@ const RECM=new Map(),OPN={};function resEval(t){try{const k=t.i+"|"+t.sq.map(x=>
 function resEval0(t){const ps=t.sq.map(x=>{const p=POOL[x.id];return{p,f:pf(p)}});if(ps.length<11)return null;
  const ov=a=>a.p.r=="P"||a.p.r=="S"?a.f.bow:a.p.r=="A"?Math.min(10,(a.f.bat+a.f.bow)/2*1.1):a.f.bat,xi=[],used=new Set,add=a=>{if(!a||used.has(a)||xi.length>=11||(a.p.os&&xi.filter(z=>z.p.os).length>=4))return;xi.push(a);used.add(a)};
  ps.filter(a=>isWl(a)&&a.f.bp.includes("D")).sort((a,b)=>b.f.db-a.f.db).slice(0,2).forEach(add);add(ps.filter(a=>a.p.r=="K").sort((a,b)=>ov(b)-ov(a))[0]);ps.filter(isWl).sort((a,b)=>b.f.bow-a.f.bow).slice(0,5).forEach(add);ps.slice().sort((a,b)=>ov(b)-ov(a)).forEach(add);
+ {const impP=ps.filter(a=>!used.has(a)).sort((a,b)=>ov(b)-ov(a)).slice(0,4);for(const c of impP){const osn=xi.filter(z=>z.p.os).length,cand=xi.filter(a=>a.p.r!="K"&&(!c.p.os||osn<4||a.p.os)&&xi.filter(isWl).length-(isWl(a)?1:0)+(isWl(c)?1:0)>=5).sort((a,b)=>ov(a)-ov(b))[0];if(cand&&ov(c)>ov(cand)){xi[xi.indexOf(cand)]=c;used.add(c);break}}}
  const bats=xi.filter(a=>a.p.r!="P"&&a.p.r!="S").sort((a,b)=>b.f.bat-a.f.bat).slice(0,7),bowl=xi.filter(isWl).sort((a,b)=>b.f.bow-a.f.bow).slice(0,6),bw5=bowl.slice(0,5);
  const pad=(a,n,v)=>a.concat(Array(Math.max(0,n-a.length)).fill(v)),ars=xi.filter(a=>a.p.r=="A").map(a=>(a.f.bat+a.f.bow)/2).sort((a,b)=>b-a);
  const kp=xi.find(a=>a.p.r=="K"),capA=ps.filter(a=>a.f.c).sort((a,b)=>(used.has(b)?1:0)-(used.has(a)?1:0)||b.f.ti-a.f.ti)[0];
@@ -1231,15 +1243,15 @@ function quotaNote(my,p){if(ME==null||ME<0||!p||S.ph!="bid"||S.msg||!my||!my.sq)
 function view(lt){if(!S)return;hm();if(!HOST&&ME>=0&&JOINED&&!(S.hid&&S.hid[ME]===MYID)){clearInterval(HB);$("app").innerHTML='<div class="card">You were removed from your team by the host. Your team stays as it is for the next player.<br><button class="p" style="margin-top:8px" onclick="rejoinPick()">Choose another team</button> <button onclick="doSpec()">Spectate</button></div>';return}if(S.ph=="lobby"){lobbyList();drawRet();return}
  if(!$("auc")){window.LK="";LAH="";LTBH="";window.LSG="";$("app").innerHTML=`<div id="conn" class="conn" style="display:none"></div><div id="ctl"></div><div id="auc"></div><div id="rtmslot"></div><div class="main"><div><div class="card"><div class="tabs" id="tb"></div><div id="tbody"></div><div id="chatpane" hidden>${chatPane()}</div></div></div></div>`;chatInit()}
  const p=S.cur!=null?POOL[S.cur]:null;const my=S.teams[ME]||{purse:0,sq:[]};const a=p&&S.ph=="bid"?nextBid():0;
- if(S.ph=="acc"&&!S.over){LAH="";accDraw()}else{const aw=(S.ph=="bid"?S.t/S.tm*100:0)+"",at=S.ph=="bid"?(S.t<=1?"Last call!":S.t==2?"Going twice…":S.t==3?"Going once…":S.t):"–";const ah=S.over?`<div class="card hammer">Auction complete. Open the Teams tab to see the final squads</div>`:p?`<div class="card"><div class="bar"><i id="tbar" style="width:__W__%"></i></div>
+ if(S.ph=="acc"&&!S.over){LAH="";accDraw()}else{const aw=(S.ph=="bid"?S.t/S.tm*100:0)+"",at=S.ph=="bid"?S.t:"–",tc=S.ph=="bid"&&S.t<=1?"#ef4444":S.ph=="bid"&&S.t==2?"#f97316":S.ph=="bid"&&S.t==3?"#facc15":"var(--ac)",as=S.ph=="bid"?(S.t<=1?"last call":S.t==2?"going twice":S.t==3?"going once":""):"";const ah=S.over?`<div class="card hammer">Auction complete. Open the Teams tab to see the final squads</div>`:p?`<div class="card"><div class="bar"><i id="tbar" style="width:__W__%;background:__C__"></i></div>
  <div class="row" style="margin-top:8px"><div class="sp">${rch(p.r)}<span class="chip">${p.os?"Overseas":"IND"}</span>${p.u?'<span class="chip">Uncapped</span>':""}<span class="chip">${esc(S.sets[S.si]?S.sets[S.si].n:"")}</span>${rtmChip(p)}<div class="big" style="display:flex;align-items:center">${pn(p,1)}</div><div style="color:var(--mu)">Base ${cr(bs(p.id))}</div></div>
- <div style="text-align:center"><div class="big" id="tsec" style="color:var(--ac)">__T__</div>sec</div></div>
+ <div style="text-align:center"><div style="font-size:11px;color:var(--mu);text-transform:lowercase">bid timer</div><div class="big __L__" id="tsec" style="color:__C__;-webkit-text-fill-color:__C__">__T__</div><div id="tsub" style="font-size:11px;font-weight:700;color:__C__;-webkit-text-fill-color:__C__;min-height:14px">__S__</div></div></div>
  <div class="row" style="margin:10px 0"><div class="sp">Current bid <span class="big">${S.by>=0?cr(S.bid):"—"}</span> ${S.by>=0?`<span class="chip" style="background:${TM[S.by][2]}">${TM[S.by][1]}${S.humans[S.by]?" · "+esc(S.humans[S.by]):""}</span>`:""}</div>
  <div ${ME<0?"hidden":""}>Purse <span class="cr">${cr(my.purse)}</span></div></div>
 
  ${S.msg?`${banner()}`:`<button class="gr ${S.by>=0?"or":""}" style="width:100%" ${canBid(ME,a)?"":"disabled"} onclick="bid(${ME})">${ME<0?"Spectating":S.by==ME?"You lead":S.by<0?"BID "+cr(a):"BID "+cr(a)+" (+"+fi(a-S.bid)+")"}</button>`}
  ${quotaNote(my,p)}</div>`:"";
- if(ah!==LAH||(p&&!$("tbar"))){LAH=ah;$("auc").innerHTML=ah.replace("__W__",aw).replace("__T__",at)}else{const b=$("tbar"),s=$("tsec");if(b)b.style.width=aw+"%";if(s)s.textContent=at}}
+ if(ah!==LAH||(p&&!$("tbar"))){LAH=ah;$("auc").innerHTML=ah.replace("__W__",aw).replace("__T__",at).replace("__S__",as).replaceAll("__C__",tc).replace("__L__",S.ph=="bid"&&S.t<=1?"lc":"")}else{const b=$("tbar"),s=$("tsec"),u=$("tsub");const cs=(e,c)=>{e.style.setProperty("color",c,"important");e.style.setProperty("-webkit-text-fill-color",c,"important")};if(b){b.style.width=aw+"%";b.style.setProperty("background",tc,"important")}if(s){s.textContent=at;cs(s,tc);s.classList.toggle("lc",S.ph=="bid"&&S.t<=1)}if(u){u.textContent=as;cs(u,tc)}}}
  const tabs=[["teams","Teams"],["chat","Chat"],["mine","My squad"],["up","Upcoming sets"],["tr","Trade"],["sold","Sold"],["uns","Unsold"],["top","Top buys"]];tabs.push(["res","Results"]);if(S.over)tabs.push(["rep","Report card"],["sim","Season"]);if(S.over){const k=["teams","res","rep","sim"];for(let i=tabs.length-1;i>=0;i--)if(!k.includes(tabs[i][0]))tabs.splice(i,1);if(!k.includes(TAB))TAB="teams"}
  if(TAB=="chat")window.CR=CHAT.length;const unread=CHAT.slice(window.CR||0).filter(c=>!c.sys).length;
  $("tbody").hidden=TAB=="chat";$("chatpane").hidden=TAB!="chat";
