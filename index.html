@@ -673,6 +673,20 @@ function mkSets(){
   if(ss.every(Boolean)){const idOf=n=>{const p=POOL.find(p=>p.n==n);return p?p.id:-1},inPool=new Set(out.flatMap(x=>x.q)),Ls=AL.map(l=>l.map(idOf).filter(i=>inPool.has(i))),all=new Set(Ls.flat()),old=ss.flatMap(x=>x.q);
    out.forEach(x=>{if(!ss.includes(x))x.q=x.q.filter(i=>!all.has(i))});
    const rest=old.filter(i=>!all.has(i));ss.forEach((x,i)=>x.q=Ls[i]);if(rest.length){if(nx)nx.q=rest.concat(nx.q);else ss[ss.length-1].q=ss[ss.length-1].q.concat(rest)}}}
+ {const WK=[["Quinton de Kock","Rahmanullah Gurbaz","Tim Seifert","Donovan Ferreira","Tom Banton","Lhuan-dre Pretorius","Jordan Cox"],
+  ["Rahul Tripathi","Devon Conway","Andries Gous","Connor Esterhuizen","Kusal Mendis","Shai Hope","Jonny Bairstow"]],
+  ws=WK.map((_,i)=>out.find(x=>x.n.endsWith(" · Wicketkeepers "+(i+1)))),wx=out.find(x=>x.n.endsWith(" · Wicketkeepers "+(WK.length+1)));
+  if(ws.every(Boolean)){const idOf=n=>{const p=POOL.find(p=>p.n==n);return p?p.id:-1},inPool=new Set(out.flatMap(x=>x.q)),Ls=WK.map(l=>l.map(idOf).filter(i=>inPool.has(i))),all=new Set(Ls.flat()),old=ws.flatMap(x=>x.q);
+   out.forEach(x=>{if(!ws.includes(x))x.q=x.q.filter(i=>!all.has(i))});
+   const rest=old.filter(i=>!all.has(i));ws.forEach((x,i)=>x.q=Ls[i]);if(rest.length){if(wx)wx.q=rest.concat(wx.q);else ws[ws.length-1].q=ws[ws.length-1].q.concat(rest)}}}
+ {const UW=[["Prabhsimran Singh","Mukul Choudhary","Salil Arora","Abishek Porel","Kartik Sharma","Urvil Patel","Kumar Kushagra"],
+  ["Anuj Rawat","Ravi Singh","Tejasvi Dahiya","Tushar Raheja","Ruchit Ahir","Vishnu Vinod"],
+  ["Siddharth Joon","Robin Minz","Kunal Singh Rathore","Kunal Chandela","Mohammed Azharuddeen","Aryan Juyal","Harvik Desai","Hardik Tamore"],
+  ["Bipin Saurabh","SDNV Prasad","Yash Dalal","Abhishek Pathak","Harvansh Pangalia","Dinesh Bana","Rituraj Sharma","Athish SR","Ashish Siwach"]],
+  us=UW.map((_,i)=>out.find(x=>x.n.endsWith(" · Uncapped Wicketkeepers "+(i+1)))),ux=out.find(x=>x.n.endsWith(" · Uncapped Wicketkeepers "+(UW.length+1)));
+  if(us.every(Boolean)){const idOf=n=>{const p=POOL.find(p=>p.n==n);return p?p.id:-1},inPool=new Set(out.flatMap(x=>x.q)),Ls=UW.map(l=>l.map(idOf).filter(i=>inPool.has(i))),all=new Set(Ls.flat()),old=us.flatMap(x=>x.q);
+   out.forEach(x=>{if(!us.includes(x))x.q=x.q.filter(i=>!all.has(i))});
+   const rest=old.filter(i=>!all.has(i));us.forEach((x,i)=>x.q=Ls[i]);if(rest.length){if(ux)ux.q=rest.concat(ux.q);else us[us.length-1].q=us[us.length-1].q.concat(rest)}}}
  return out}
 function newState(humans){resetChat();
  const teams=TM.map((t,i)=>({i,c:t[0],n:t[1],col:t[2],purse:tPurse(i),sq:sqOf(i)}));
