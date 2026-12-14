@@ -664,7 +664,7 @@ function mkSets(){
    const rest=old.filter(i=>!all.has(i));s1.q=L1;s2.q=L2;if(rest.length){if(s3)s3.q=rest.concat(s3.q);else s2.q=s2.q.concat(rest)}}}
  {const fi=out.findIndex(x=>/^Set \d+ · Fast bowlers 6$/.test(x.n));if(fi>35){const m=out.splice(fi,1)[0];out.splice(35,0,m);out.forEach((x,i)=>{if(i)x.n=x.n.replace(/^Set \d+/,"Set "+(i+1))})}}
  {const AL=[["Ramandeep Singh","Cooper Connolly","Naman Dhir","Romario Shepherd","Shardul Thakur","Suryansh Shedge","Jamie Overton","Corbin Bosch"],
-  ["Shahbaz Ahmed","Harsh Dubey","Wanindu Hasaranga","Rahul Tewatia","Deepak Hooda","Harpreet Brar","Michael Bracewell"],
+  ["Shahbaz Ahmed","Harsh Dubey","Wanindu Hasaranga","Rahul Tewatia","Deepak Hooda","Harpreet Brar","Michael Bracewell","Ben Dwarshuis"],
   ["Rachin Ravindra","Mohammad Nabi","Jack Edwards","Nathan Smith","Nikhil Chaudhary","Dasun Shanaka","Dunith Wellalage","Zak Foulkes"],
   ["Duan Jansen","Matthew Forde","Daniel Sams","David Wiese","Tom Curran","Eathan Bosch","Dan Lawrence"],
   ["Wiaan Mulder","Keemo Paul","Dian Forrester","James Coles","Will Sutherland","Roston Chase","Shamar Springer"],
@@ -687,6 +687,17 @@ function mkSets(){
   if(us.every(Boolean)){const idOf=n=>{const p=POOL.find(p=>p.n==n);return p?p.id:-1},inPool=new Set(out.flatMap(x=>x.q)),Ls=UW.map(l=>l.map(idOf).filter(i=>inPool.has(i))),all=new Set(Ls.flat()),old=us.flatMap(x=>x.q);
    out.forEach(x=>{if(!us.includes(x))x.q=x.q.filter(i=>!all.has(i))});
    const rest=old.filter(i=>!all.has(i));us.forEach((x,i)=>x.q=Ls[i]);if(rest.length){if(ux)ux.q=rest.concat(ux.q);else us[us.length-1].q=us[us.length-1].q.concat(rest)}}}
+ {const FB=[["Avesh Khan","Mayank Yadav","Prince Yadav","T Natarajan","Nathan Ellis","Nandre Burger","Khaleel Ahmed","Eshan Malinga","Sandeep Sharma","Harshal Patel"],
+  ["Lockie Ferguson","Matt Henry","Anrich Nortje","Mahli Beardman","Sonny Baker","Gerald Coetzee","Will O'Rourke","Xavier Bartlett","Nuwan Thushara","Ashok Sharma"],
+  ["Spencer Johnson","Adam Milne","Mukesh Kumar","Umesh Yadav","Kuldeep Sen","Tushar Deshpande","Jacob Duffy","Gurnoor Singh Brar","Shivam Mavi","Umran Malik","Jaydev Unadkat"],
+  ["Fazalhaq Farooqi","Reece Topley","Riley Meredith","Jayden Seales","Richard Gleeson","Auqib Dar","Yash Thakur","Akash Deep","Brydon Carse","Kyle Jamieson"],
+  ["Dushmantha Chameera","Ottneil Baartman","Matthew Fisher","Blair Tickner","Shamar Joseph","Blessing Muzarabani","Dilshan Madushanka","Kwena Maphaka","Billy Stanlake"],
+  ["Lizaad Williams","Matthew Potts","Jakeem Pollard","Tom Balkin","JJ Basson","Gideon Peters"]],
+  fs=[];for(let i=1;i<=12;i++){const x=out.find(x=>x.n.endsWith(" · Fast bowlers "+i));if(x)fs.push(x)}
+  if(fs.length>=FB.length){const idOf=n=>{const p=POOL.find(p=>p.n==n);return p?p.id:-1},inPool=new Set(out.flatMap(x=>x.q)),Ls=FB.map(l=>l.map(idOf).filter(i=>inPool.has(i))),all=new Set(Ls.flat()),old=fs.flatMap(x=>x.q);
+   out.forEach(x=>{if(!fs.includes(x))x.q=x.q.filter(i=>!all.has(i))});
+   const rest=old.filter(i=>!all.has(i));fs.forEach((x,i)=>x.q=i<FB.length?Ls[i]:[]);fs[FB.length-1].q=fs[FB.length-1].q.concat(rest);const slots=fs.map(x=>out.indexOf(x)).sort((u,v)=>u-v);slots.forEach((pos,i)=>{out[pos]=fs[i]});
+   for(let i=out.length-1;i>0;i--)if(!out[i].q.length)out.splice(i,1);out.forEach((x,i)=>{if(i)x.n=x.n.replace(/^Set \d+/,"Set "+(i+1))})}}
  return out}
 function newState(humans){resetChat();
  const teams=TM.map((t,i)=>({i,c:t[0],n:t[1],col:t[2],purse:tPurse(i),sq:sqOf(i)}));
