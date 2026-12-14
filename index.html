@@ -1070,6 +1070,21 @@ function hammer0(){const p=POOL[S.cur];
  if(S.by>=0){S.uns=(S.uns||[]).filter(i=>i!==p.id);S.teams[S.by].sq.push({id:p.id,pr:S.bid});S.teams[S.by].purse=+(S.teams[S.by].purse-S.bid).toFixed(2);S.sold.push({id:p.id,t:S.by,pr:S.bid});S.msg=`SOLD! ${p.n} to ${TM[S.by][1]} for ${cr(S.bid)}`;S.res={t:"sold",pr:S.bid,team:S.by};pL("SOLD|"+p.n+"|"+TM[S.by][1]+"|"+cr(S.bid)+"|"+S.by+"|"+String(S.humans[S.by]||"").replace(/\|/g,""))}
  else{S.uns.push(p.id);S.msg=`${p.n} UNSOLD`;S.res={t:"uns"};pL("UNSOLD|"+p.n)}
  S.ph="gap";bc();doSave();setTimeout(next,1500)}
+// ---- Solo vs AI: skip the player on the block. You don't bid; the AI franchises settle the lot instantly (silently, no bid-by-bid log) and the normal hammer logic runs (SOLD / UNSOLD / RTM) ----
+function skipPlayer(){
+ if(!HOST||!S||CFG.mode!="solo"||S.ph!="bid"||S.paused||S.cur==null||S.by===ME)return;
+ const p=POOL[S.cur];
+ for(let g=0;g<400;g++){
+  const a=nextBid(),c=S.teams.filter(t=>isAI(t.i)&&t.i!=S.by&&canBid(t.i,a)&&worth(t,p)>=a);
+  if(!c.length)break;
+  S.bid=a;S.by=c[Math.floor(Math.random()*c.length)].i;
+ }
+ S.hist=[];S.first=0;
+ pL("You skipped "+p.n);
+ hammer();
+}
+function skipBtn(){if(CFG.mode!="solo"||ME<0||!S||S.ph!="bid"||S.cur==null)return"";
+ return`<button title="Skip this player: the AI teams settle the lot instantly and you don't bid" style="padding:12px 14px;white-space:nowrap" ${S.by===ME||S.paused?"disabled":""} onclick="skipPlayer()">Skip player</button>`}
 const CRL={};
 let SEENN=0;function addChat(d,net){if(!d||typeof d!="object"||seen[d.id])return;d={id:String(d.id).slice(0,24),n:String(d.n==null?"":d.n).slice(0,16),t:String(d.t==null?"":d.t).slice(0,140),c:(Number.isInteger(d.c)&&d.c>=0&&d.c<TM.length)?d.c:-1,a:(+d.a>0?+d.a:0)};if(!d.t)return;
  if(net){const now=Date.now(),a=(CRL[d.n]=(CRL[d.n]||[]).filter(x=>now-x<5000));if(a.length>=7)return;a.push(now)}
@@ -1333,7 +1348,7 @@ function view(lt){if(!S)return;hm();if(!HOST&&ME>=0&&JOINED&&!(S.hid&&S.hid[ME]=
  <div class="row" style="margin:10px 0"><div class="sp">Current bid <span class="big">${S.by>=0?cr(S.bid):"—"}</span> ${S.by>=0?`<span class="chip" style="background:${TM[S.by][2]}">${TM[S.by][1]}${S.humans[S.by]?" · "+esc(S.humans[S.by]):""}</span>`:""}</div>
  <div ${ME<0?"hidden":""}>Purse <span class="cr">${cr(my.purse)}</span></div></div>
 
- ${S.msg?`${banner()}`:`<button class="gr ${S.by>=0?"or":""}" style="width:100%" ${canBid(ME,a)?"":"disabled"} onclick="bid(${ME})">${ME<0?"Spectating":S.by==ME?"You lead":S.by<0?"BID "+cr(a):"BID "+cr(a)+" (+"+fi(a-S.bid)+")"}</button>`}
+ ${S.msg?`${banner()}`:`<div style="display:flex;gap:8px;align-items:stretch"><button class="gr ${S.by>=0?"or":""}" style="flex:1;min-width:0" ${canBid(ME,a)?"":"disabled"} onclick="bid(${ME})">${ME<0?"Spectating":S.by==ME?"You lead":S.by<0?"BID "+cr(a):"BID "+cr(a)+" (+"+fi(a-S.bid)+")"}</button>${skipBtn()}</div>`}
  ${quotaNote(my,p)}</div>`:"";
  if(ah!==LAH||(p&&!$("tbar"))){LAH=ah;$("auc").innerHTML=ah.replace("__W__",aw).replace("__T__",at).replace("__S__",as).replaceAll("__C__",tc).replace("__L__",S.ph=="bid"&&S.t<=1?"lc":"")}else{const b=$("tbar"),s=$("tsec"),u=$("tsub");const cs=(e,c)=>{e.style.setProperty("color",c,"important");e.style.setProperty("-webkit-text-fill-color",c,"important")};if(b){b.style.width=aw+"%";b.style.setProperty("background",tc,"important")}if(s){s.textContent=at;cs(s,tc);s.classList.toggle("lc",S.ph=="bid"&&S.t<=1)}if(u){u.textContent=as;cs(u,tc)}}}
  const tabs=[["teams","Teams"],["chat","Chat"],["mine","My squad"],["up","Upcoming sets"],["tr","Trade"],["sold","Sold"],["uns","Unsold"],["top","Top buys"]];tabs.push(["res","Results"]);if(S.over)tabs.push(["rep","Report card"],["sim","Season"]);if(S.over){const k=["teams","res","rep","sim"];for(let i=tabs.length-1;i>=0;i--)if(!k.includes(tabs[i][0]))tabs.splice(i,1);if(!k.includes(TAB))TAB="teams"}
