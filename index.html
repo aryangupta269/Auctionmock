@@ -507,7 +507,7 @@ const $=id=>document.getElementById(id),cr=n=>n.toFixed(2)+" Cr";
 const inc=b=>b<.995?.05:b<1.995?.1:b<4.995?.2:.25;
 const CAP=[18,14,11,18,14];
 let HB=null,AWAY=false,EXP=-1,LAH="",LTBH="";
-let LFN=-1,LFP="",LFC=-1,SRVM=0,E_ROOM=(typeof E!="undefined"&&E.room)||null;const SRVURL=typeof E!="undefined"?"":(window.IPL_SRV||"");const ADM=()=>HOST||(SRVM&&!!S&&!!S.hid&&S.hid[S.ht]===MYID);
+let LFN=-1,LFP="",LFC=-1,SRVM=0,E_ROOM=(typeof E!="undefined"&&E.room)||null;const SRVURL=typeof E!="undefined"?"":(window.IPL_SRV||"");const ADM=()=>(HOST&&!(S&&S.acting&&ME!==S.ht))||(SRVM&&!!S&&!!S.hid&&S.hid[S.ht]===MYID);
 let SND=1,AC=null,ENDC=0,LH="",LM="",LC="";
 // all sounds are synthesised here: gavel knocks, bid chime, countdown wood block, sold fanfare
 let AOUT=null;
@@ -547,8 +547,8 @@ function themeSel(){return `<select title="Theme" aria-label="Theme" onchange="s
 function hm(){const e=$("hm");if(!e)return;let h="";if(S){const live=S.ph!="lobby";let b="";if(ADM()&&!S.over&&live)b+=`<button onclick="pz()" style="${S.paused?hb("#16a34a"):hb("#ec4899")}">${S.paused?"Resume":"Pause"}</button>`;if(ADM()&&!S.over)b+=`<select title="Bid timer" aria-label="Bid timer" onchange="setTm(this.value)" style="width:auto;padding:8px 10px;border-radius:99px;font-weight:700;background:#0e7490;color:#fff;border-color:#22d3ee">${[5,8,10,15,20,25,30,45,60].concat([5,8,10,15,20,25,30,45,60].includes(S.tm)?[]:[S.tm]).sort((a,b)=>a-b).map(x=>`<option value="${x}" ${x==S.tm?"selected":""}>${x}s</option>`).join("")}</select>`;if(ADM()&&!S.over&&live)b+=`<button onclick="endA()" style="${hb(ENDC?"#991b1b":"#e11d2e")}">${ENDC?"Confirm end?":"End"}</button>`;b+=`<button onclick="SND=!SND;view()" title="${SND?"Sound on":"Sound off"}" aria-label="${SND?"Sound on":"Sound off"}" style="${hb("#ffffff","#111")};padding:8px 11px">${SPK(SND)}</button>`;if(CFG.mode=="multi"&&S.humans){const hs=Object.keys(S.humans),on=hs.filter(t=>t==ME||(S.on&&S.on[t])).length;b+=`<span class="chip" title="Active players / players who joined as a team" style="font-size:13px;padding:6px 10px">Active players ${on}/${hs.length}</span>`}
  const R="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end";h=`<div style="${R}">${themeSel()}<button onclick="home()" style="${hb("#f97316")}">Home</button></div><div style="${R}">${b}</div>`}else h=themeSel();if(h!==HC){HC=h;e.innerHTML=h}}
 function home(){resetChat();if(HOST&&S&&S.ph!="lobby"&&S.ph!="end")try{doSave()}catch(e){}clearInterval(TICK);clearInterval(HB);AWAY=true;try{if(ROOM&&ROOM.leave)ROOM.leave()}catch(e){}ROOM=null;S=null;ME=null;HOST=true;CHAT=[];seen={};LC="";LN=0;if(location.hash)history.replaceState(null,"",location.pathname+location.search);setup();hm();setTimeout(refreshRes,600)}
-function pz(){if(!HOST)return;S.paused=!S.paused;pL(S.paused?"Auction paused":"Auction resumed");bc()}
-function endA(){if(!HOST)return;if(!ENDC){ENDC=1;view();setTimeout(()=>{ENDC=0;view()},4000);return}ENDC=0;S.over=true;S.ph="end";S.cur=null;pL("Auction ended by host");bc()}
+function pz(){if(!HOST||!isAdm())return;S.paused=!S.paused;pL(S.paused?"Auction paused":"Auction resumed");bc()}
+function endA(){if(!HOST||!isAdm())return;if(!ENDC){ENDC=1;view();setTimeout(()=>{ENDC=0;view()},4000);return}ENDC=0;S.over=true;S.ph="end";S.cur=null;pL("Auction ended by host");bc()}
 function setTm(v){if(!isAdm())return;S.tm=+v;CFG.timer=+v;pL("Host changed bid timer to "+v+"s");if(S.ph=="bid"&&S.t>S.tm)S.t=S.tm;bc()}
 let S=null,CFG={mode:"solo",name:"",team:2,purse:120,timer:10,diff:"Medium",ret:[],rm:"official",keepL:{},rmsg:"",re:null},ME=null,HOST=true,ROOM=null,CODE="",CHAT=[],TAB="teams",TICK=null,seen={};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -717,9 +717,9 @@ async function openRoom(){
     if(!S.humans[d.team]&&d.team!=ME&&!aiLocked(+d.team)){S.open=(S.open||[]).filter(x=>x!=d.team);S.kicked=(S.kicked||[]).filter(x=>x!=d.team);S.humans[d.team]=nm;S.hid[d.team]=uid;S.jo=(S.jo||[]).filter(x=>x!=d.team).concat([+d.team]);pL(nm+" joined as "+TM[d.team][1]);bc();return}
     bcSoon();return}
    if(d)bcSoon()});
-  RON("bid",(d,m)=>{if(HOST&&S&&d&&m.by&&S.hid&&S.hid[d.team]===m.by)bid(d.team,1)});
+  RON("bid",(d,m)=>{if(HOST&&S&&d&&m.by&&S.hid&&S.hid[d.team]===m.by){if(d.a!=null&&Math.abs(+d.a-nextBid())>1e-6){bc();return}bid(d.team,1)}});
   RON("trade",(d,m)=>{if(!HOST||!S||!d||!m.by)return;const t=d.op=="p"?(d.o&&d.o.from):d.team;if(!(S.hid&&S.hid[t]===m.by))return;try{if(d.op=="p"&&d.o)trReq(d.o);else if(d.op=="a")trAccept(+d.id,+d.team);else if(d.op=="d")trDecline(+d.id,+d.team);else if(d.op=="c")trCancel(+d.id,+d.team)}catch(e){}});
-  RON("state",d=>{if(!d||AWAY)return;if(HOST){if(S&&cmp(d,S)>0){if(S.ph!="lobby"&&d.ph!="lobby"&&prog(d)<prog(S)){S.ep=(d.ep||0)+1;S.eid=MYID;bc();return}if(ME!=null&&ME>=0&&ME===S.ht&&d.co!=null&&d.hid&&d.hid[ME]===MYID)reclaim(d);else demote(d)}return}if(S&&!newer(d,S))return;if(S&&S.ph!="lobby"&&d.ph!="lobby"&&!d.over&&prog(d)<prog(S)){window.SST=window.SST||Date.now();if(Date.now()-window.SST<20000)return}else window.SST=0;LSR=Date.now();S=d;GOT=1;mirrorSave();if(!JOINED&&!JOINING&&!PICK&&ME<0&&(d.bans||[]).includes(MYID)){clearInterval(PK);$("app").innerHTML='<div class="card">The host removed you from this room.<br><button class="p" style="margin-top:8px" onclick="home()">Back to home</button></div>';return}if(JOINED&&ME!=null&&ME>=0&&ME===S.ht&&S.co!=null&&S.hid&&S.hid[ME]===MYID){reclaim(S);return}if(d.kp)CFG.keepL=d.kp;if(d.rmode)CFG.rm=d.rmode;if(PICK){const g=JSON.stringify([d.humans,d.hid,d.ph,d.over,d.ai,d.open,(d.teams||[]).map(t=>t.sq.length+"/"+t.purse)]);if(g!==window.PSIG){window.PSIG=g;joinPage()}return}if(JOINING){chkJoin();return}view(1)});
+  RON("state",d=>{if(!d||AWAY)return;if(HOST){if(S&&cmp(d,S)>0){if(S.ph!="lobby"&&d.ph!="lobby"&&pos(d)<pos(S)){S.ep=(d.ep||0)+1;S.eid=MYID;bc();return}if(ME!=null&&ME>=0&&ME===S.ht&&d.co!=null&&d.hid&&d.hid[ME]===MYID)reclaim(d);else demote(d)}return}if(S&&!newer(d,S))return;if(S&&S.ph!="lobby"&&d.ph!="lobby"&&!d.over&&pos(d)<pos(S)&&!(d.rst&&d.rst!==S.rst))return;LSR=Date.now();S=d;GOT=1;mirrorSave();if(!JOINED&&!JOINING&&!PICK&&ME<0&&(d.bans||[]).includes(MYID)){clearInterval(PK);$("app").innerHTML='<div class="card">The host removed you from this room.<br><button class="p" style="margin-top:8px" onclick="home()">Back to home</button></div>';return}if(JOINED&&ME!=null&&ME>=0&&ME===S.ht&&S.co!=null&&S.hid&&S.hid[ME]===MYID){reclaim(S);return}if(d.kp)CFG.keepL=d.kp;if(d.rmode)CFG.rm=d.rmode;if(PICK){const g=JSON.stringify([d.humans,d.hid,d.ph,d.over,d.ai,d.open,(d.teams||[]).map(t=>t.sq.length+"/"+t.purse)]);if(g!==window.PSIG){window.PSIG=g;joinPage()}return}if(JOINING){chkJoin();return}view(1)});
   RON("bd",d=>{if(HOST||!S||!d||PICK||JOINING||S.n!==d.n-1||S.cur!==d.cur||S.ph!="bid")return;S.bid=d.bid;S.by=d.by;S.t=d.t;S.first=0;S.hist.unshift(d.h);S.log.push(d.m);if(S.log.length>40)S.log.shift();S.n=d.n;LSR=Date.now();view(1)});
   RON("tk",d=>{if(HOST||!S||!d||PICK||JOINING)return;if(S.n!==d.n||S.cur!==d.cur||S.ph!==d.ph)return;S.t=d.t;if(S.ac&&d.l!=null)S.ac.left=d.l;LSR=Date.now();view(1)});
   RON("ret",(d,m)=>{if(!HOST||!S||S.ph!="lobby"||CFG.rm!="custom"||!d||!m.by)return;const t=+d.team;if(!TM[t]||!S.humans[t]||!(S.hid&&S.hid[t]===m.by))return;
@@ -733,16 +733,16 @@ async function openRoom(){
 let LASTEMIT=0,EMT=null,BST=null,HSP={},WD=null,LSR=Date.now(),LMS=0;
 const cmp=(d,c)=>{const e=(d.ep||0)-(c.ep||0);if(e)return e<0?-1:1;const n=(d.n||0)-(c.n||0);if(n)return n<0?-1:1;const x=String(d.eid||""),y=String(c.eid||"");return x<y?-1:x>y?1:0};
 const newer=(d,c)=>cmp(d,c)>=0;
-const prog=d=>d?((d.sold||[]).length+(d.uns||[]).length):0;
+const prog=d=>d?((d.sold||[]).length+(d.uns||[]).length):0;const pos=d=>d?prog(d)*1e6+(d.n||0):0;
 function coOrder(st){const hs=st.humans||{},seen2={},o=[];(st.jo||[]).concat(Object.keys(hs).map(Number).sort((a,b)=>a-b)).forEach(t=>{t=+t;if(hs[t]&&t!=st.ht&&!seen2[t]){seen2[t]=1;o.push(t)}});return o}
 function demote(d){HOST=false;clearInterval(TICK);clearTimeout(EMT);clearTimeout(BST);EMT=BST=null;S=d;GOT=1;JOINED=1;PICK=0;LSR=Date.now();if(ME!=null&&ME>=0)startHB();view()}
+function seedAct(){const n=Date.now();S.act={};for(const t in (S.humans||{}))S.act[t]=n;S.act[ME]=n}
 function takeover(){
  if(HOST||!S||ME==null||ME<0)return;
  HOST=true;AWAY=false;clearInterval(WD);clearInterval(HB);HSP={};
  {const e=$("conn");if(e){e.innerHTML="";e.style.display="none"}}
- try{scrubQ()}catch(e){}S.acting=1;S.actAt=Date.now();S.ep=(S.ep||0)+1;S.eid=MYID;S.co=ME;S.hid=S.hid||{};S.hid[ME]=MYID;S.act={};S.act[ME]=Date.now();
- pL((S.humans[ME]||"A player")+" is keeping the auction running while the host is away. The host gets control back the moment they return.");
- if(S.ph=="bid"&&!S.paused)S.t=Math.max(S.t||0,5);
+ try{scrubQ()}catch(e){}S.acting=1;S.actAt=Date.now();S.ep=(S.ep||0)+1;S.eid=MYID;S.co=ME;S.hid=S.hid||{};S.hid[ME]=MYID;seedAct();
+  if(S.ph=="bid"&&!S.paused)S.t=Math.max(S.t||0,5);
  clearInterval(TICK);TICK=startTicker();
  if(S.ph=="gap"||S.ph=="idle")setTimeout(next,1500);
  bc()}
@@ -750,22 +750,21 @@ function takeover(){
 function reclaim(d){
  const first=!HOST;HOST=true;AWAY=false;clearInterval(HB);clearInterval(WD);clearTimeout(EMT);clearTimeout(BST);EMT=BST=null;HSP={};
  {const e=$("conn");if(e){e.innerHTML="";e.style.display="none"}}
- S=d;GOT=1;JOINED=1;PICK=0;try{scrubQ()}catch(e){}S.co=null;S.acting=0;S.ep=(d.ep||0)+1;S.eid=MYID;S.hid=S.hid||{};S.hid[ME]=MYID;S.act={};S.act[ME]=Date.now();
- pL((S.humans[ME]||"Host")+" is back and has control again. Nothing was lost.");
- clearInterval(TICK);TICK=startTicker();
+ S=d;GOT=1;JOINED=1;PICK=0;try{scrubQ()}catch(e){}S.co=null;S.acting=0;S.ep=(d.ep||0)+1;S.eid=MYID;S.hid=S.hid||{};S.hid[ME]=MYID;seedAct();
+  clearInterval(TICK);TICK=startTicker();
  if(S.ph=="gap"||S.ph=="idle")setTimeout(next,1500);
  bc()}
 function connUpdate(){const e=$("conn");if(!e)return;const sil=Date.now()-LSR;
- if(HOST||sil<4500||!S||S.over||S.ph=="end"){e.innerHTML="";e.style.display="none";return}
+ if(HOST||sil<4500||!S||S.over||S.ph!="lobby"){e.innerHTML="";e.style.display="none";return}
  e.style.display="block";
- e.innerHTML="Connection to host lost — reconnecting…"+(ME>=0&&S.ph!="lobby"?" Auto-recovery in progress; your squad is safe.":"")}
+ e.innerHTML="Connection to host lost — reconnecting…"}
 function wdTick(){connUpdate();
  if(HOST||SRVM||!S||!JOINED||ME==null||ME<0||PICK||AWAY||S.over||S.ph=="lobby"||S.ph=="end"||!ROOM)return;
- const sil=Date.now()-Math.max(LSR,window.LVIS||0);if(document.hidden||sil<30000)return;
+ const sil=Date.now()-Math.max(LSR,window.LVIS||0);if(document.hidden||sil<12000)return;
  const on=S.on||{};
  const cand=coOrder(S).filter(t=>t!=S.co&&S.hid&&S.hid[t]&&(on[t]||t==ME));
  const r=cand.indexOf(ME);if(r<0)return;
- if(sil>=30000+r*8000)takeover()}
+ if(sil>=12000+r*4000)takeover()}
 function startWD(){clearInterval(WD);LSR=Date.now();WD=setInterval(wdTick,1000)}
 function mirrorSave(force){if(HOST||!S||ME==null||ME<0||PICK||S.ph=="lobby")return;if(!force&&Date.now()-LMS<3000)return;LMS=Date.now();
  const c={...S};delete c.on;delete c.act;const js=JSON.stringify(c);if(js.length>240000)return;
@@ -776,7 +775,7 @@ function emitState(){EMT=null;LASTEMIT=Date.now();if(S){LFN=S.n;LFP=S.ph;LFC=S.c
 function bcSoon(){if(BST||!HOST)return;BST=setTimeout(()=>{BST=null;if(HOST&&S)bc()},400)}
 function bc(lt){if(HOST){S.on={};for(const t in S.humans)S.on[t]=(t==ME||CFG.mode!="multi"||Date.now()-((S.act||{})[t]||0)<9000)?1:0}
 if(HOST){S.kp=CFG.keepL;S.rmode=CFG.rm}
-if(ROOM&&HOST){if(lt===2&&E_ROOM&&S.n===LFN+1&&S.ph===LFP&&S.cur===LFC){try{ROOM.emit("bd",{n:S.n,cur:S.cur,by:S.by,bid:S.bid,t:S.t,h:S.hist[0],m:S.log[S.log.length-1]})}catch(e){}LFN=S.n;const w=Date.now()-LASTEMIT;if(w>=2000){clearTimeout(EMT);emitState()}else if(!EMT)EMT=setTimeout(emitState,2000-w)}else if(lt&&E_ROOM&&S.n===LFN&&S.ph===LFP&&S.cur===LFC&&Date.now()-LASTEMIT<5000){try{ROOM.emit("tk",{t:S.t,n:S.n,ph:S.ph,cur:S.cur,l:S.ac?S.ac.left:0})}catch(e){}}else{const w=Date.now()-LASTEMIT;if(w>=400){clearTimeout(EMT);emitState()}else if(!EMT)EMT=setTimeout(emitState,400-w)}};if(HOST)qSave();if(!(HOST&&document.hidden))view(lt)}
+if(ROOM&&HOST){if(lt===2&&S.n===LFN+1&&S.ph===LFP&&S.cur===LFC){try{ROOM.emit("bd",{n:S.n,cur:S.cur,by:S.by,bid:S.bid,t:S.t,h:S.hist[0],m:S.log[S.log.length-1]})}catch(e){}LFN=S.n;const w=Date.now()-LASTEMIT;if(w>=2000){clearTimeout(EMT);emitState()}else if(!EMT)EMT=setTimeout(emitState,2000-w)}else if(lt&&S.n===LFN&&S.ph===LFP&&S.cur===LFC&&Date.now()-LASTEMIT<5000){try{ROOM.emit("tk",{t:S.t,n:S.n,ph:S.ph,cur:S.cur,l:S.ac?S.ac.left:0})}catch(e){}}else{const w=Date.now()-LASTEMIT;if(w>=400){clearTimeout(EMT);emitState()}else if(!EMT)EMT=setTimeout(emitState,400-w)}};if(HOST)qSave();if(!(HOST&&document.hidden))view(lt)}
 function lobby(){
  const web=/^https?:$/.test(location.protocol),link=location.href.split("#")[0]+"#"+CODE;
  $("app").innerHTML=`<div class="card"><div class="row"><div>Room code <span class="big" style="color:var(--ac)">${CODE}</span></div><div class="sp"></div><button class="p" id="st">Start auction</button></div>
@@ -837,7 +836,7 @@ function next0(){WC={};
 function nextBid(){return S.by<0?bs(S.cur):+(S.bid+inc(S.bid)).toFixed(2)}
 function canBid(ti,amt){if(ti<0||!S.teams[ti])return false;const t=S.teams[ti],p=POOL[S.cur];if(S.ph!="bid"||S.paused||S.by==ti)return false;if(t.purse<amt)return false;if(t.sq.length>=25)return false;if(p.os&&t.sq.filter(x=>POOL[x.id].os).length>=8)return false;
  const need=Math.max(0,18-t.sq.length-1);return t.purse-amt>=need*.3}
-function bid(ti,fromNet){if(!HOST){if(ROOM){ROOM.emit("bid",{team:ti});const b=document.querySelector("#auc button.gr");if(b){b.disabled=true;setTimeout(()=>{if(b.isConnected)b.disabled=false},700)}}return}
+function bid(ti,fromNet){if(!HOST){if(ROOM){ROOM.emit("bid",{team:ti,a:nextBid()});const b=document.querySelector("#auc button.gr");if(b){b.disabled=true;setTimeout(()=>{if(b.isConnected)b.disabled=false},700)}}return}
  if(!S.humans[ti]&&fromNet)return;const a=nextBid();if(!canBid(ti,a))return;
  S.bid=a;S.by=ti;S.t=S.tm;S.hist.unshift(TM[ti][0]+" "+cr(a));S.first=0;pL(TM[ti][1]+" bid "+cr(a)+" for "+POOL[S.cur].n);bc(2);}
 let WC={};
@@ -969,7 +968,7 @@ function rtmDraw(){let o=$("rtmslot");if(!o&&$("auc")){o=document.createElement(
   else b=`${nm(q.b)} raised to <b>${cr(q.x)}</b>. ${nm(q.r)} can match that price.`+(me?`<div class="row" style="margin-top:8px"><button class="p" onclick="rtmAct(1)">Match ${cr(q.x)}</button><button onclick="rtmAct(0)">Decline</button></div>`:"");
   o.innerHTML=`<div class="row"><b>Right to Match</b><span class="chip">${nm(q.r)} cards left ${S.rc[q.r]}</span><span style="flex:1"></span><b id="rtmt" style="font-size:20px"></b></div><div style="margin-top:6px">${b}</div>`}
  const t=$("rtmt");if(t)t.textContent=q.left+"s"}
-function tick(){if(!HOST)return;if(S.acting&&ME!==S.ht&&Date.now()-(S.actAt||0)>=600000){S.acting=0;pL((S.humans[ME]||"A player")+" is now co-host (the host has been away for 10 minutes). The host gets control back when they return.")}aiFastBurst();if(S.ph=="acc"){accTick();return}if(S.ph=="rtm"){rtmTick();return}if(S.ph!="bid"||S.paused){if(Date.now()-(window.LB||0)>2000){window.LB=Date.now();bc(1)}return}
+function tick(){if(!HOST)return;aiFastBurst();if(S.ph=="acc"){accTick();return}if(S.ph=="rtm"){rtmTick();return}if(S.ph!="bid"||S.paused){if(Date.now()-(window.LB||0)>2000){window.LB=Date.now();bc(1)}return}
  const p=POOL[S.cur];const a=nextBid();
  if(aiOn()){const c=S.teams.filter(t=>isAI(t.i)&&t.i!=S.by&&canBid(t.i,a)&&worth(t,p)>=a);
   if(c.length&&Math.random()<.6){bid(c[Math.floor(Math.random()*c.length)].i);return}}
@@ -981,7 +980,7 @@ function hammer0(){const p=POOL[S.cur];
  S.ph="gap";bc();doSave();setTimeout(next,1500)}
 const CRL={};
 let SEENN=0;function addChat(d,net){if(!d||typeof d!="object"||seen[d.id])return;d={id:String(d.id).slice(0,24),n:String(d.n==null?"":d.n).slice(0,16),t:String(d.t==null?"":d.t).slice(0,140),c:(Number.isInteger(d.c)&&d.c>=0&&d.c<TM.length)?d.c:-1,a:(+d.a>0?+d.a:0)};if(!d.t)return;
- if(net){const now=Date.now(),a=(CRL[d.n]=(CRL[d.n]||[]).filter(x=>now-x<5000));if(a.length>=4)return;a.push(now)}
+ if(net){const now=Date.now(),a=(CRL[d.n]=(CRL[d.n]||[]).filter(x=>now-x<5000));if(a.length>=7)return;a.push(now)}
  seen[d.id]=1;if(++SEENN>3000){seen={};SEENN=0}CHAT.push(d);if(CHAT.length>200)CHAT.shift();chatDrawSoon()}
 /* ===== Squad download as PNG (replaces the old CSV export) ===== */
 const PNG_ROLES="BKAPS",CW=640,CM=20,HDR=104,TOP=190,RH=36,SH=30,FTR=58;
@@ -1253,7 +1252,7 @@ function view(lt){if(!S)return;hm();if(!HOST&&ME>=0&&JOINED&&!(S.hid&&S.hid[ME]=
  let h="";
  const tsg=[TAB,S.n,S.cur,S.ph,S.sold.length,S.uns.length,S.paused?1:0,S.over?1:0,EXP,ME,S.ns||0,Object.keys(S.specs||{}).length,Object.values(S.on||{}).join(""),JSON.stringify(S.trs||[]),(S.aq||[]).length].join("|"),sk=lt&&tsg===window.LSG;window.LSG=tsg;
  TB:{if(sk)break TB;
- if(TAB=="teams")h=`<div class="list">${S.teams.filter(t=>S.humans[t.i]||aiOn()).map(t=>{const v=sqView(t);return`<div class="it" style="cursor:pointer;border-left:4px solid ${t.col};background:color-mix(in srgb,${t.col} 24%,#141b30)" onclick="EXP=EXP==${t.i}?-1:${t.i};view()"><span><span class="chip" style="background:${t.col}">${t.c}</span>${S.humans[t.i]?`<span style="color:${S.on&&S.on[t.i]?"#1fd36b":"#ff4d5e"}">●</span> ${esc(S.humans[t.i])}`:isOpen(t.i)?'<span class="chip">Open for a player</span>':"AI"} ${t.i==ME?'<span class="chip" style="background:#5a3b0a;color:#ffc629">YOU</span>':""}${t.i==S.ht?'<span class="chip" style="background:#3b2a5a;color:#c58aff">HOST</span>':""}${CFG.mode=="multi"&&S.ph!="lobby"&&S.humans[t.i]&&t.i!=S.ht&&(t.i==S.co||(S.co==null&&t.i==coOrder(S)[0]))?`<span class="chip" style="background:#1b4d4a;color:#6fe3d8">${t.i==S.co?"CO-HOST · acting":"CO-HOST · standby"}</span>`:""}${ADM()&&S.humans[t.i]&&t.i!=ME?`<button style="padding:0 6px" onclick="event.stopPropagation();kick(${t.i})">✕</button>`:""}${aiBtn(t.i)}</span><span><button style="padding:0 6px;margin-right:4px" title="Download squad as PNG" onclick="event.stopPropagation();dlTeam(${t.i})">Save</button><span class="cr">${cr(t.purse)}</span> · ${v.n}/25 · OS ${v.os}/8 ${EXP==t.i?"▲":"▼"}</span></div>`+(EXP==t.i?`<div style="padding:6px 10px;background:#0d1328;border-radius:8px;margin-bottom:4px;border:1px solid ${t.col}">${sqHtml(t)}<button class="p" style="margin-top:6px" onclick="dlTeam(${t.i})">Download ${esc(TM[t.i][0])} squad (PNG)</button></div>`:"")}).join("")}</div><div style="margin-top:8px"><button onclick="dlTeam(-1)">Download all teams (PNG)</button></div>${(S.ns||Object.keys(S.specs||{}).length)?`<div style="color:var(--mu);margin-top:6px">${(S.ns||Object.keys(S.specs||{}).length).toLocaleString()} watching: ${Object.entries(S.specs||{}).map(([k,n])=>esc(n)+(ADM()?` <button style="padding:0 6px" data-k="${esc(k)}" onclick="kickSpec(this.dataset.k)">✕</button>`:"")).join(", ")}${(S.ns||0)>Object.keys(S.specs||{}).length?" and "+((S.ns||0)-Object.keys(S.specs||{}).length).toLocaleString()+" more":""}</div>`:""}<div style="color:var(--mu);margin-top:6px;font-size:12px"><span class="dt" style="background:var(--gr)"></span>active · <span class="dt" style="background:var(--rd)"></span>left · tap a team to see its squad</div>`;
+ if(TAB=="teams")h=`<div class="list">${S.teams.filter(t=>S.humans[t.i]||aiOn()).map(t=>{const v=sqView(t);return`<div class="it" style="cursor:pointer;border-left:4px solid ${t.col};background:color-mix(in srgb,${t.col} 24%,#141b30)" onclick="EXP=EXP==${t.i}?-1:${t.i};view()"><span><span class="chip" style="background:${t.col}">${t.c}</span>${S.humans[t.i]?`<span style="color:${S.on&&S.on[t.i]?"#1fd36b":"#ff4d5e"}">●</span> ${esc(S.humans[t.i])}`:isOpen(t.i)?'<span class="chip">Open for a player</span>':"AI"} ${t.i==ME?'<span class="chip" style="background:#5a3b0a;color:#ffc629">YOU</span>':""}${t.i==S.ht?'<span class="chip" style="background:#3b2a5a;color:#c58aff">HOST</span>':""}${ADM()&&S.humans[t.i]&&t.i!=ME?`<button style="padding:0 6px" onclick="event.stopPropagation();kick(${t.i})">✕</button>`:""}${aiBtn(t.i)}</span><span><button style="padding:0 6px;margin-right:4px" title="Download squad as PNG" onclick="event.stopPropagation();dlTeam(${t.i})">Save</button><span class="cr">${cr(t.purse)}</span> · ${v.n}/25 · OS ${v.os}/8 ${EXP==t.i?"▲":"▼"}</span></div>`+(EXP==t.i?`<div style="padding:6px 10px;background:#0d1328;border-radius:8px;margin-bottom:4px;border:1px solid ${t.col}">${sqHtml(t)}<button class="p" style="margin-top:6px" onclick="dlTeam(${t.i})">Download ${esc(TM[t.i][0])} squad (PNG)</button></div>`:"")}).join("")}</div><div style="margin-top:8px"><button onclick="dlTeam(-1)">Download all teams (PNG)</button></div>${(S.ns||Object.keys(S.specs||{}).length)?`<div style="color:var(--mu);margin-top:6px">${(S.ns||Object.keys(S.specs||{}).length).toLocaleString()} watching: ${Object.entries(S.specs||{}).map(([k,n])=>esc(n)+(ADM()?` <button style="padding:0 6px" data-k="${esc(k)}" onclick="kickSpec(this.dataset.k)">✕</button>`:"")).join(", ")}${(S.ns||0)>Object.keys(S.specs||{}).length?" and "+((S.ns||0)-Object.keys(S.specs||{}).length).toLocaleString()+" more":""}</div>`:""}<div style="color:var(--mu);margin-top:6px;font-size:12px"><span class="dt" style="background:var(--gr)"></span>active · <span class="dt" style="background:var(--rd)"></span>left · tap a team to see its squad</div>`;
  if(TAB=="mine"){const o=my.sq.map(x=>({...POOL[x.id],pr:x.pr}));const cnt=k=>o.filter(p=>p.r==k).length;const mc=(my.col||(TM[ME]&&TM[ME][2])||"#ffc629");h=`<div class="row" style="margin-bottom:6px">${Object.keys(RN).map(k=>`<span class="chip" style="background:${RC[k]};color:#fff">${RN[k]} ${cnt(k)}</span>`).join("")}<span class="chip">OS ${o.filter(p=>p.os).length}/8</span><span class="chip">Slots left ${25-o.length}</span></div><div class="list">${o.map(p=>`<div class="it" style="border-left:4px solid ${mc};background:color-mix(in srgb,${mc} 24%,#0d1328);--rc:${mc}"><span>${pn(p)} ${rch(p.r)}${p.os?'<span class="chip">OS</span>':""}</span><span class="cr">${cr(p.pr)}</span></div>`).join("")||"No players yet"}</div>`}
  if(TAB=="up")h=`<div style="color:var(--mu);margin-bottom:6px">Later players are drawn randomly from the current set.</div><div class="list">${S.sets.map((s,i)=>s.q.length?`<div style="margin-top:6px"><b style="color:var(--ac)">${esc(s.n)}</b> <span class="chip">${s.q.length}</span></div>`+s.q.map(id=>`<div class="it" style="align-items:center"><span class="upn">${upPic(POOL[id])}${esc(POOL[id].n)} <span class="chip">${RN[POOL[id].r]}</span>${POOL[id].os?'<span class="chip">OS</span>':""}</span><span class="cr">${cr(bs(id))}</span></div>`).join(""):"").join("")}</div>`;
  if(TAB=="sold")h=`<div class="list">${S.sold.slice().reverse().map(s=>`<div class="it"><span>${esc(POOL[s.id].n)}</span><span>${TM[s.t][0]} · <span class="cr">${cr(s.pr)}</span></span></div>`).join("")||"Nothing sold yet"}</div>`;
@@ -1303,7 +1302,7 @@ async function doSave(){
  if(await dset("game",{s:js,code:CODE||"",mode:CFG.mode,me:ME,over:!!S.over,sum:(CFG.mode=="multi"?"Multiplayer":"Solo")+" · "+team+" · "+sold+" players sold",at:Date.now()}))LASTSAVE=js}
 async function resumeGame(){
  const g=RES.game;if(!g)return;let st;try{st=JSON.parse(g.s)}catch(e){return}
- S=st;try{scrubQ()}catch(e){}CFG.mode=g.mode;HOST=true;ME=+g.me;CFG.team=ME;CODE=g.code||"";CFG.timer=S.tm||10;CFG.diff=S.diff||CFG.diff;resetChat();AWAY=false;
+ S=st;S.rst=Date.now();try{scrubQ()}catch(e){}CFG.mode=g.mode;HOST=true;ME=+g.me;CFG.team=ME;CODE=g.code||"";CFG.timer=S.tm||10;CFG.diff=S.diff||CFG.diff;resetChat();AWAY=false;
  S.paused=true;S.hid=S.hid||{};S.hid[ME]=MYID;S.kicked=S.kicked||[];S.ep=(S.ep||0)+1;S.eid=MYID;if(CFG.mode=="multi"&&S.ht!=null&&ME!=S.ht)S.co=ME;else S.co=null;
  clearInterval(TICK);TICK=startTicker();
  if(CFG.mode=="multi")await openRoom();
@@ -1349,7 +1348,7 @@ function hostHere(){
  HOST=true;CFG.mode="multi";S=newState({[ME]:nm});S.ht=ME;S.jo=[ME];S.hid={[ME]:MYID};S.ph="lobby";GOT=1;JOINED=1;
  lobby();bc();
 }
-function startHB(){startWD();clearInterval(HB);HB=setInterval(()=>{try{ROOM.emit("hb",{team:ME})}catch(e){}},3000)}
+function startHB(){startWD();clearInterval(HB);try{ROOM.emit("hb",{team:ME})}catch(e){}HB=setInterval(()=>{try{ROOM.emit("hb",{team:ME})}catch(e){}},3000)}
 function doJoin(){
  nmv();if(!okName("jnmErr"))return;const mine=S.hid&&S.hid[CFG.team]===MYID&&S.humans[CFG.team];if(GOT&&((S.humans[CFG.team]||aiLocked(CFG.team))&&!mine))return;if(CFG.team==null||CFG.team<0)return;saveProfile();
  ME=CFG.team;JOINING=1;PICK=0;PMSG="";clearInterval(PK);let n=0,w=!GOT,k=0;const t0=Date.now();
