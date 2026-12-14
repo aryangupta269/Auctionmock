@@ -369,6 +369,21 @@ html[data-theme=red] button:not(.p):not(.gr):not(.or):not(.on):hover:not(:disabl
 html[data-theme=red] .tabs button:not(.on),html[data-theme=red] .seg button:not(.on){background:hsl(354 42% 22%);border-color:hsl(354 38% 34%)}
 html[data-theme=red] .chip{background:hsl(354 42% 25%);border-color:hsl(354 38% 39%)}
 html[data-theme=red] .it{border-bottom-color:hsl(354 38% 31%)}
+/* ===== theme: lime ===== */
+html[data-theme=lime]{--bg:hsl(82 51% 5%);--card:hsl(82 41% 17%);--card2:hsl(82 36% 22%);--line:hsl(82 32% 31%);--mu:hsl(82 26% 73%)}
+html[data-theme=lime] body{background:radial-gradient(900px 420px at 50% -8%,hsl(82 51% 17%),transparent 70%),linear-gradient(180deg,hsl(82 51% 17%),hsl(82 51% 5%) 70%);background-attachment:fixed}
+html[data-theme=lime] body::before{background:radial-gradient(700px 260px at 50% -40px,#f3d77a22,transparent 70%),radial-gradient(1200px 600px at 50% 120%,hsl(82 51% 22%)88,transparent 70%)}
+html[data-theme=lime] .card,html[data-theme=lime] .hero{background:linear-gradient(180deg,hsl(82 41% 17%),hsl(82 41% 12%));border-color:hsl(82 32% 31%);border-top-color:#e8b84a77}
+html[data-theme=lime] .logo,html[data-theme=lime] .nxt{background:linear-gradient(180deg,hsl(82 41% 17%),hsl(82 41% 12%));border-color:#e8b84a66}
+html[data-theme=lime] input,html[data-theme=lime] select,html[data-theme=lime] #chatlog{background:hsl(82 47% 9%);border-color:hsl(82 32% 31%)}
+html[data-theme=lime] .t{background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 22%,hsl(82 41% 17%)),hsl(82 41% 17%));border-color:hsl(82 32% 31%)}
+html[data-theme=lime] .opt,html[data-theme=lime] .pickinfo,html[data-theme=lime] .rt label{background:hsl(82 36% 22%);border-color:hsl(82 32% 31%)}
+html[data-theme=lime] .opt.on,html[data-theme=lime] .t.on{border-color:#e8b84a}
+html[data-theme=lime] button:not(.p):not(.gr):not(.or):not(.on){background:hsl(82 36% 22%);border-color:hsl(82 32% 34%)}
+html[data-theme=lime] button:not(.p):not(.gr):not(.or):not(.on):hover:not(:disabled){background:hsl(82 34% 28%)}
+html[data-theme=lime] .tabs button:not(.on),html[data-theme=lime] .seg button:not(.on){background:hsl(82 36% 22%);border-color:hsl(82 32% 34%)}
+html[data-theme=lime] .chip{background:hsl(82 36% 25%);border-color:hsl(82 32% 39%)}
+html[data-theme=lime] .it{border-bottom-color:hsl(82 32% 31%)}
 
 html[data-theme=orange]{--bg:hsl(24 60% 5%);--card:hsl(24 48% 17%);--card2:hsl(24 42% 22%);--line:hsl(24 38% 31%);--mu:hsl(24 30% 73%)}
 html[data-theme=orange] body{background:radial-gradient(900px 420px at 50% -8%,hsl(24 60% 17%),transparent 70%),linear-gradient(180deg,hsl(24 60% 17%),hsl(24 60% 5%) 70%);background-attachment:fixed}
@@ -525,11 +540,11 @@ let HC="";
 function cpLink(b){const l=location.href.split("#")[0]+"#"+CODE;try{navigator.clipboard.writeText(l)}catch(e){const t=document.createElement("input");t.value=l;document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(_){}t.remove()}if(b){const o=b.innerHTML;b.innerHTML="✓ Copied";setTimeout(()=>{b.innerHTML=o},1200)}}
 const hb=(c,t)=>`background:${c};background-image:none;border-color:${c};color:${t||"#fff"};text-shadow:none`;
 const SPK=on=>`<svg viewBox="0 0 24 24" width="18" height="18" fill="#111" style="display:block"><path d="M3 9v6h4l5 4V5L7 9H3z"/>${on?'<path d="M15.5 8.5a5 5 0 010 7M18 6a8.5 8.5 0 010 12" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l5 6M21 9l-5 6" stroke="#111" stroke-width="2" stroke-linecap="round"/>'}</svg>`;
-const THLIST=[["default","Midnight Gold"],["emerald","Emerald"],["blue","Royal Blue"],["teal","Teal"],["red","Crimson"],["orange","Orange"],["bronze","Bronze"],["purple","Purple"],["pink","Pink"],["grey","Grey"],["dark","Black"]];let THEME="default";try{THEME=localStorage.getItem("iplauc:theme2")||"default"}catch(e){}
+const THLIST=[["default","Midnight Gold"],["emerald","Emerald"],["blue","Royal Blue"],["teal","Teal"],["lime","Lime"],["red","Crimson"],["orange","Orange"],["bronze","Bronze"],["purple","Purple"],["pink","Pink"],["grey","Grey"],["dark","Black"]];let THEME="default";try{THEME=localStorage.getItem("iplauc:theme2")||"default"}catch(e){}
 function applyTheme(){document.documentElement.setAttribute("data-theme",THEME)}applyTheme();
 function setTheme(v){THEME=THLIST.some(x=>x[0]==v)?v:"default";applyTheme();try{localStorage.setItem("iplauc:theme2",THEME)}catch(e){}HC=null;hm()}
 function themeSel(){return `<select title="Theme" aria-label="Theme" onchange="setTheme(this.value)" style="width:auto;padding:8px 10px;border-radius:99px;font-weight:700">${THLIST.map(x=>`<option value="${x[0]}" ${THEME==x[0]?"selected":""}>${x[1]}</option>`).join("")}</select>`}
-function hm(){const e=$("hm");if(!e)return;let h="";if(S){const live=S.ph!="lobby";let b="";if(ADM()&&!S.over&&live)b+=`<button onclick="pz()" style="${S.paused?hb("#16a34a"):hb("#ec4899")}">${S.paused?"Resume":"Pause"}</button>`;if(ADM()&&!S.over)b+=`<select title="Bid timer" aria-label="Bid timer" onchange="setTm(this.value)" style="width:auto;padding:8px 10px;border-radius:99px;font-weight:700;background:#0e7490;color:#fff;border-color:#22d3ee">${[5,10,15,20,25].map(x=>`<option value="${x}" ${x==S.tm?"selected":""}>${x}s</option>`).join("")}</select>`;if(ADM()&&!S.over&&live)b+=`<button onclick="endA()" style="${hb(ENDC?"#991b1b":"#e11d2e")}">${ENDC?"Confirm end?":"End"}</button>`;b+=`<button onclick="SND=!SND;view()" title="${SND?"Sound on":"Sound off"}" aria-label="${SND?"Sound on":"Sound off"}" style="${hb("#ffffff","#111")};padding:8px 11px">${SPK(SND)}</button>`;if(CFG.mode=="multi"&&S.humans){const hs=Object.keys(S.humans),on=hs.filter(t=>t==ME||(S.on&&S.on[t])).length;b+=`<span class="chip" title="Active players / players who joined as a team" style="font-size:13px;padding:6px 10px">Active players ${on}/${hs.length}</span>`}
+function hm(){const e=$("hm");if(!e)return;let h="";if(S){const live=S.ph!="lobby";let b="";if(ADM()&&!S.over&&live)b+=`<button onclick="pz()" style="${S.paused?hb("#16a34a"):hb("#ec4899")}">${S.paused?"Resume":"Pause"}</button>`;if(ADM()&&!S.over)b+=`<select title="Bid timer" aria-label="Bid timer" onchange="setTm(this.value)" style="width:auto;padding:8px 10px;border-radius:99px;font-weight:700;background:#0e7490;color:#fff;border-color:#22d3ee">${[5,8,10,15,20,25,30,45,60].concat([5,8,10,15,20,25,30,45,60].includes(S.tm)?[]:[S.tm]).sort((a,b)=>a-b).map(x=>`<option value="${x}" ${x==S.tm?"selected":""}>${x}s</option>`).join("")}</select>`;if(ADM()&&!S.over&&live)b+=`<button onclick="endA()" style="${hb(ENDC?"#991b1b":"#e11d2e")}">${ENDC?"Confirm end?":"End"}</button>`;b+=`<button onclick="SND=!SND;view()" title="${SND?"Sound on":"Sound off"}" aria-label="${SND?"Sound on":"Sound off"}" style="${hb("#ffffff","#111")};padding:8px 11px">${SPK(SND)}</button>`;if(CFG.mode=="multi"&&S.humans){const hs=Object.keys(S.humans),on=hs.filter(t=>t==ME||(S.on&&S.on[t])).length;b+=`<span class="chip" title="Active players / players who joined as a team" style="font-size:13px;padding:6px 10px">Active players ${on}/${hs.length}</span>`}
  const R="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end";h=`<div style="${R}">${themeSel()}<button onclick="home()" style="${hb("#f97316")}">Home</button></div><div style="${R}">${b}</div>`}else h=themeSel();if(h!==HC){HC=h;e.innerHTML=h}}
 function home(){resetChat();if(HOST&&S&&S.ph!="lobby"&&S.ph!="end")try{doSave()}catch(e){}clearInterval(TICK);clearInterval(HB);AWAY=true;try{if(ROOM&&ROOM.leave)ROOM.leave()}catch(e){}ROOM=null;S=null;ME=null;HOST=true;CHAT=[];seen={};LC="";LN=0;if(location.hash)history.replaceState(null,"",location.pathname+location.search);setup();hm();setTimeout(refreshRes,600)}
 function pz(){if(!HOST)return;S.paused=!S.paused;pL(S.paused?"Auction paused":"Auction resumed");bc()}
@@ -601,7 +616,7 @@ function allRel(ti){sv();CFG.keepL[ti]=[];CFG.rmsg="";setup()}
 function retCard(){
  const custom=CFG.rm=="custom",multi=CFG.mode=="multi",ti=custom?(multi?CFG.team:(CFG.re==null?CFG.team:CFG.re)):CFG.team,L=retOf(ti);
  const zero=CFG.rm=="zero";
- let h=`<div class="card"><div class="sec">Retentions</div>${seg([["official","Official IPL list"],["custom",multi?"Custom - everyone picks":"Custom - my choice"],["zero","0 retentions"]],CFG.rm,"setRM")}${multi?'<div style="color:var(--mu);margin-top:8px;font-size:12px">This applies to the room you create, and only you as host can change it. If you join by code, the host\'s choice applies.</div>':""}`;
+ let h=`<div class="card"><div class="sec">Mode</div>${seg([["official","Mini auction"],["custom",multi?"Retention mode - everyone picks":"Retention mode"],["zero","Mega auction"]],CFG.rm,"setRM")}${multi?'<div style="color:var(--mu);margin-top:8px;font-size:12px">This applies to the room you create, and only you as host can change it. If you join by code, the host\'s choice applies.</div>':""}`;
  if(custom){
   const k=kl(ti),m=slab(ti),si=slotInfo(k),u=si.uc,c=si.c;
   h+=`<div style="color:var(--mu);margin:6px 0">Mega auction, ₹120 Cr purse. Retain up to 6: either <b>5 capped + 1 uncapped</b> or <b>4 capped + 2 uncapped</b> (0 is fine too). Capped slabs by order of selection: 18, 14, 11, 18, 14 Cr. The first 2 uncapped players cost 4 Cr each; a <b>3rd uncapped player is counted as a capped one</b> and takes the next capped slab. The top 75 players go into one Marquee set first. Unticked players are added to the upcoming sets by role (batters, all-rounders, keepers, pacers, spinners; capped and uncapped) and the sets are rebuilt every time you start. Tick your biggest player first so he gets the 18 Cr slab. ${multi?"In multiplayer you set only <b>your own team</b> here. Every other player chooses their own retentions after joining the room, and nobody (not even the host) can change another team's.":"You can edit every team."}</div>`;
@@ -612,7 +627,7 @@ function retCard(){
  }else if(zero){
   h+=`<div style="color:var(--mu);margin-top:8px">No retentions: every team starts with a full ₹120 Cr purse and an empty squad, and all players go to auction.</div>`;
  }else{
-  h+=`<div style="margin:6px 0"><span class="chip">official IPL 2027 list</span><span class="chip">${L.length} players</span><span class="chip">Purse <span class="cr">${cr(PURSE[TM[ti][0]])}</span></span></div><div class="rt">${L.map(p=>`<div class="it"><span>${pn(p)} <span class="chip">${RN[p.r]}</span>${p.os?'<span class="chip">OS</span>':""}</span><span class="cr">${cr(p.sal)}</span></div>`).join("")}</div><div style="color:var(--mu);margin-top:6px">Every team starts with its official retained squad and remaining purse. Switch to "Custom" to choose retentions with the 6-slot slab rules.</div>`;
+  h+=`<div style="margin:6px 0"><span class="chip">Mini auction</span><span class="chip">${L.length} players</span><span class="chip">Purse <span class="cr">${cr(PURSE[TM[ti][0]])}</span></span></div><div class="rt">${L.map(p=>`<div class="it"><span>${pn(p)} <span class="chip">${RN[p.r]}</span>${p.os?'<span class="chip">OS</span>':""}</span><span class="cr">${cr(p.sal)}</span></div>`).join("")}</div><div style="color:var(--mu);margin-top:6px">Every team starts with its official retained squad and remaining purse. Switch to "Custom" to choose retentions with the 6-slot slab rules.</div>`;
  }
  return h+'</div>';
 }
@@ -826,11 +841,55 @@ function bid(ti,fromNet){if(!HOST){if(ROOM){ROOM.emit("bid",{team:ti});const b=d
  if(!S.humans[ti]&&fromNet)return;const a=nextBid();if(!canBid(ti,a))return;
  S.bid=a;S.by=ti;S.t=S.tm;S.hist.unshift(TM[ti][0]+" "+cr(a));S.first=0;pL(TM[ti][1]+" bid "+cr(a)+" for "+POOL[S.cur].n);bc(2);}
 let WC={};
+
+// ---- AI personalities + squad-need bidding ----
+const PERS_L={star:"Star chaser",value:"Value hunter",loyal:"Loyalist",balanced:"Balanced"};
+function persOf(t){S.pers=S.pers||{};if(!S.pers[t.i]){const o=["star","value","loyal","balanced","balanced"];S.pers[t.i]=o[Math.floor(Math.random()*o.length)]}return S.pers[t.i]}
+function aiMod(t,p){let m=1;const own=t.sq.map(x=>POOL[x.id]),has=f=>own.filter(f).length,f=pf(p),isB=p.r=="P"||p.r=="S"||p.r=="A";
+ const dth=has(x=>pf(x).bp.indexOf("D")>=0&&(x.r=="P"||x.r=="S"||x.r=="A")),isD=isB&&f.bp.indexOf("D")>=0;
+ if(isD)m*=dth==0?1.35:dth==1?1.15:dth>=3?.8:1;
+ const fin=has(x=>pf(x).br=="F");if(!isB&&f.br=="F"&&fin==0)m*=1.15;
+ const k=has(x=>x.r=="K");if(p.r=="K")m*=k==0?1.3:k>=2?.4:1;
+ const bt=has(x=>x.r=="B"||x.r=="K");if(p.r=="B"&&bt>=8)m*=.5;
+ if(isB&&has(x=>x.r=="P"||x.r=="S")<4)m*=1.1;
+ const ps=persOf(t);
+ if(ps=="star")m*=p.rt>=78?1.3:.9;
+ else if(ps=="value")m*=p.rt>=78?.8:1.08;
+ else if(ps=="loyal")m*=p.t==t.c?1.4:.95;
+ return m}
+// ---- Report card ----
+const fvOf=p=>Math.max(bs(p.id),(p.rt-45)*.45);
+function repHtml(){const sl=S.sold.map(s=>({p:POOL[s.id],t:s.t,pr:s.pr}));if(!sl.length)return'<div class="card">No sales to grade yet.</div>';
+ sl.forEach(x=>x.sv=fvOf(x.p)-x.pr);
+ const ov=sl.slice().sort((a,b)=>a.sv-b.sv)[0],st=sl.slice().sort((a,b)=>b.sv-a.sv)[0],bb=sl.filter(x=>x.sv>0).sort((a,b)=>b.p.rt-a.p.rt)[0]||st;
+ const nm=x=>`<b>${esc(x.p.n)}</b> to ${esc(TM[x.t][1])} for ${cr(x.pr)}`;
+ const box=(k,x,c)=>`<div class="sl" style="border-left-color:${c}"><span style="color:var(--mu);font-size:11px">${k}</span><br>${nm(x)}</div>`;
+ const G=S.teams.filter(t=>S.humans[t.i]||aiOn()).map(t=>{const mine=sl.filter(x=>x.t==t.i),sv=mine.reduce((a,x)=>a+x.sv,0),r=ratingInfo(t).score,ok=t.sq.length>=11,sc=r+Math.max(-1,Math.min(1,sv/12)),g=!ok?"–":sc>=8.5?"A+":sc>=7.5?"A":sc>=6.5?"B+":sc>=5.5?"B":sc>=4.5?"C":"D";return{t,sv,sc,g,ok}}).sort((a,b)=>b.sc-a.sc);
+ const gc=g=>g[0]=="A"?"#34d399":g[0]=="B"?"#ffb300":g=="–"?"#8b95b5":"#fb7185";
+ return`<div class="card">${box("BEST BUY",bb,"#34d399")}${box("STEAL OF THE AUCTION",st,"#ffc629")}${box("BIGGEST OVERPAY",ov,"#fb7185")}</div><div class="list">`+G.map(x=>`<div class="it" style="align-items:center;border-left:4px solid ${x.t.col}"><span class="chip" style="background:${x.t.col}">${esc(TM[x.t.i][1])}${x.t.i==ME?" (you)":""}</span><span class="sp" style="color:var(--mu);font-size:12px">value vs price ${x.sv>=0?"+":""}${x.sv.toFixed(1)} Cr${x.ok?"":" · needs 11+ players"}</span><b style="font-size:22px;color:${gc(x.g)}">${x.g}</b></div>`).join("")+`</div><div style="color:var(--mu);font-size:11px;margin-top:6px">Grade = squad rating plus how far prices landed under or over each player's rating-based value.</div>`}
+// ---- Season simulation (seeded from the Results ranking) ----
+function simSeason(){const L=S.teams.filter(t=>S.humans[t.i]||aiOn()).map(t=>({t,e:resEval(t)})).filter(x=>x.e).sort((a,b)=>b.e.tot-a.e.tot),n=L.length;if(n<4)return null;
+ const T=L.map(x=>x.t),rt=L.map(x=>x.e.tot/10),pw=(a,b)=>Math.random()<1/(1+Math.exp(-(rt[a]-rt[b])*.9));
+ const pr=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)pr.push([i,j,Math.min(j-i,n-j+i)]);pr.sort((a,b)=>a[2]-b[2]);
+ const G=Math.min(14,2*(n-1)),gp=Array(n).fill(0),w=Array(n).fill(0);
+ [0,1].forEach(()=>pr.forEach(([i,j])=>{if(gp[i]<G&&gp[j]<G){gp[i]++;gp[j]++;pw(i,j)?w[i]++:w[j]++}}));
+ const ws=w.slice().sort((a,b)=>b-a).map((v,i)=>Math.min(v,gp[i]));
+ const pl=(a,b)=>pw(a,b)?[a,b]:[b,a],q1=pl(0,1),el=pl(2,3),q2=pl(q1[1],el[0]),f=pl(q1[0],q2[0]);
+ return{T,rt,w:ws,gp,q1,el,q2,f,n}}
+function simRun(){window.SIMR=simSeason();window.LK=null;view()}
+function simHtml(){const R=window.SIMR,btn=`<button class="p" onclick="simRun()">${R?"Run another season":"Simulate season"}</button>`;
+ if(!R)return`<div class="card">Plays a league of up to 14 matches per team, then IPL-style playoffs. Teams are seeded from the Results ranking, so the top 4 here are the top 4 there. Needs at least 4 teams with 11+ players.<div style="margin-top:8px">${btn}</div></div>`;
+ const nm=i=>`<span class="chip" style="background:${R.T[i].col}">${esc(TM[R.T[i].i][1])}</span>`,me=i=>R.T[i].i==ME;
+ const mi=R.T.findIndex(t=>t.i==ME),yr=mi<0?"":mi==R.f[0]?"You are the champions!":mi==R.f[1]?"You lost the final.":mi<4?"You made the playoffs but went out before the final.":`You finished #${mi+1} and missed the playoffs.`;
+ const side=(i,w)=>`<span style="opacity:${w?1:.5}">${w?"✓ ":""}#${i+1} ${nm(i)}</span>`;
+ const m=(k,a,b,win)=>`<div class="card" style="margin:0"><div style="color:var(--mu);font-size:11px;margin-bottom:4px">${k}</div><div class="row" style="justify-content:space-between">${side(a,win==a)}<span style="color:var(--mu)">vs</span>${side(b,win==b)}</div></div>`;
+ const rows=R.T.map((t,i)=>{const gpi=R.gp[i]||1,pc=R.w[i]/gpi*100,q=i<4;return`<div class="it" style="display:block;${q?"border-left:3px solid var(--gr);":""}${me(i)?"background:#ffc62914;":""}"><div class="row"><b style="color:var(--ac);width:26px">#${i+1}</b>${nm(i)}${q?'<span class="chip" style="background:#10321f;color:var(--gr)">Q</span>':""}${me(i)?'<span style="color:var(--mu);font-size:11px">you</span>':""}<span class="sp"></span><span style="color:var(--mu);font-size:12px">Rating ${R.rt[i].toFixed(2)} · P${R.gp[i]} W${R.w[i]} L${R.gp[i]-R.w[i]}</span><b style="width:52px;text-align:right">${R.w[i]*2} pts</b></div><div class="bar" style="margin-top:4px"><i style="width:${pc}%;background:${q?"var(--gr)":"var(--ac)"}"></i></div></div>`}).join("");
+ return`<div class="card hammer" style="background:linear-gradient(#0f6b34,#17924a)">🏆 ${nm(R.f[0])} win the season</div>${yr?`<div class="card" style="text-align:center;font-weight:700">${yr}</div>`:""}<div style="font-weight:700;margin:6px 0">League table</div><div class="list">${rows}</div><div style="font-weight:700;margin:12px 0 6px">Playoffs</div><div class="g g2">${m("Qualifier 1 (winner to the final)",0,1,R.q1[0])}${m("Eliminator",2,3,R.el[0])}${m("Qualifier 2",R.q1[1],R.el[0],R.q2[0])}${m("Final",R.q1[0],R.q2[0],R.f[0])}</div><div style="margin-top:10px">${btn}</div>`}
 function worth(t,p){const k=p.id+"_"+t.i+"_"+t.sq.length+"_"+S.diff;if(WC[k]!=null)return WC[k];
  const d={Easy:.6,Medium:.8,Hard:.95,Expert:1.1}[S.diff]||.8;let v=Math.max(bs(p.id),(p.rt-55)*.4)*d;
  const own=t.sq.map(x=>POOL[x.id]);const n=own.filter(x=>x.r==p.r).length;v*=n<3?1.15:n>5?.6:1;
  const c=t.c;if(c=="RCB"&&p.r=="B")v*=1.1;if(c=="CSK"&&(p.r=="A"||!p.u&&p.rt>75))v*=1.1;if(c=="KKR"&&(p.r=="S"||p.r=="A"))v*=1.1;if(c=="RR"&&p.u)v*=1.2;if(c=="SRH"&&p.r=="B")v*=1.1;if(c=="GT"&&p.r=="P")v*=1.1;
- if(t.sq.length>=18)v*=.6;
+ if(t.sq.length>=18)v*=.6;v*=aiMod(t,p);
  v*=.92+Math.random()*.16;
  const free=t.purse-Math.max(0,18-t.sq.length-1)*.3;v=Math.min(v,22,Math.max(bs(p.id),free*.3));
  return WC[k]=+v.toFixed(2)}
@@ -847,9 +906,9 @@ function aiKeep(t){const L=[];retOf(t).slice().sort((a,b)=>b.rt-a.rt).forEach(p=
 function aiFast(){if(!HOST||!S||S.ph!="bid"||S.paused||S.cur==null||!aiOn())return;const p=POOL[S.cur],a=nextBid();const c=S.teams.filter(t=>isAI(t.i)&&t.i!=S.by&&canBid(t.i,a)&&worth(t,p)>=a);if(c.length&&Math.random()<.75)bid(c[Math.floor(Math.random()*c.length)].i)}
 function aiFastBurst(){if(S&&S.ph=="bid"&&!S.paused&&aiOn()){setTimeout(aiFast,330);setTimeout(aiFast,660)}}
 // ===== accelerated round: after ACC_AT players, teams nominate up to 25 unsold/upcoming players (4 min), only those are called out fast =====
-const ACC_AT=80,ACC_MAX=25,ACC_SEC=240;
+const ACC_AT=100,ACC_AT2=200,ACC_MAX=25,ACC_SEC=240;
 function accCands(){const o=ownedSet(),ids=[...new Set(S.uns.concat(S.sets.flatMap(q=>q.q)))].filter(i=>!o.has(i));return ids.map(i=>POOL[i]).sort((a,b)=>b.rt-a.rt)}
-function accStart(){if(S.accD||S.aq||S.sold.length+S.uns.length<ACC_AT)return false;
+function accStart(){if(S.accD||S.aq||S.sold.length+S.uns.length<(CFG.rm=="custom"||CFG.rm=="zero"?ACC_AT2:ACC_AT))return false;
  if(S.nx!=null&&S.sets[S.nsi]){S.sets[S.nsi].q.push(S.nx)}S.nx=null;S.nsi=null;S.accD=1;
  if(accCands().length<1)return false;
  S.ac={id:Date.now(),left:ACC_SEC,sub:{}};S.ph="acc";S.cur=null;S.msg="";S.res=null;pL("Accelerated round: each team can nominate up to "+ACC_MAX+" players. 4 minutes.");try{bc()}catch(e){console.error("acc view",e)}return true}
@@ -1173,7 +1232,7 @@ function quotaNote(my,p){if(ME==null||ME<0||!p||S.ph!="bid"||S.msg||!my||!my.sq)
 function view(lt){if(!S)return;hm();if(!HOST&&ME>=0&&JOINED&&!(S.hid&&S.hid[ME]===MYID)){clearInterval(HB);$("app").innerHTML='<div class="card">You were removed from your team by the host. Your team stays as it is for the next player.<br><button class="p" style="margin-top:8px" onclick="rejoinPick()">Choose another team</button> <button onclick="doSpec()">Spectate</button></div>';return}if(S.ph=="lobby"){lobbyList();drawRet();return}
  if(!$("auc")){window.LK="";LAH="";LTBH="";window.LSG="";$("app").innerHTML=`<div id="conn" class="conn" style="display:none"></div><div id="ctl"></div><div id="auc"></div><div id="rtmslot"></div><div class="main"><div><div class="card"><div class="tabs" id="tb"></div><div id="tbody"></div><div id="chatpane" hidden>${chatPane()}</div></div></div></div>`;chatInit()}
  const p=S.cur!=null?POOL[S.cur]:null;const my=S.teams[ME]||{purse:0,sq:[]};const a=p&&S.ph=="bid"?nextBid():0;
- if(S.ph=="acc"&&!S.over){LAH="";accDraw()}else{const aw=(S.ph=="bid"?S.t/S.tm*100:0)+"",at=S.ph=="bid"?S.t:"–";const ah=S.over?`<div class="card hammer">Auction complete. Open the Teams tab to see the final squads</div>`:p?`<div class="card"><div class="bar"><i id="tbar" style="width:__W__%"></i></div>
+ if(S.ph=="acc"&&!S.over){LAH="";accDraw()}else{const aw=(S.ph=="bid"?S.t/S.tm*100:0)+"",at=S.ph=="bid"?(S.t<=1?"Last call!":S.t==2?"Going twice…":S.t==3?"Going once…":S.t):"–";const ah=S.over?`<div class="card hammer">Auction complete. Open the Teams tab to see the final squads</div>`:p?`<div class="card"><div class="bar"><i id="tbar" style="width:__W__%"></i></div>
  <div class="row" style="margin-top:8px"><div class="sp">${rch(p.r)}<span class="chip">${p.os?"Overseas":"IND"}</span>${p.u?'<span class="chip">Uncapped</span>':""}<span class="chip">${esc(S.sets[S.si]?S.sets[S.si].n:"")}</span>${rtmChip(p)}<div class="big" style="display:flex;align-items:center">${pn(p,1)}</div><div style="color:var(--mu)">Base ${cr(bs(p.id))}</div></div>
  <div style="text-align:center"><div class="big" id="tsec" style="color:var(--ac)">__T__</div>sec</div></div>
  <div class="row" style="margin:10px 0"><div class="sp">Current bid <span class="big">${S.by>=0?cr(S.bid):"—"}</span> ${S.by>=0?`<span class="chip" style="background:${TM[S.by][2]}">${TM[S.by][1]}${S.humans[S.by]?" · "+esc(S.humans[S.by]):""}</span>`:""}</div>
@@ -1182,7 +1241,7 @@ function view(lt){if(!S)return;hm();if(!HOST&&ME>=0&&JOINED&&!(S.hid&&S.hid[ME]=
  ${S.msg?`${banner()}`:`<button class="gr ${S.by>=0?"or":""}" style="width:100%" ${canBid(ME,a)?"":"disabled"} onclick="bid(${ME})">${ME<0?"Spectating":S.by==ME?"You lead":S.by<0?"BID "+cr(a):"BID "+cr(a)+" (+"+fi(a-S.bid)+")"}</button>`}
  ${quotaNote(my,p)}</div>`:"";
  if(ah!==LAH||(p&&!$("tbar"))){LAH=ah;$("auc").innerHTML=ah.replace("__W__",aw).replace("__T__",at)}else{const b=$("tbar"),s=$("tsec");if(b)b.style.width=aw+"%";if(s)s.textContent=at}}
- const tabs=[["teams","Teams"],["chat","Chat"],["mine","My squad"],["up","Upcoming sets"],["tr","Trade"],["sold","Sold"],["uns","Unsold"],["top","Top buys"]];tabs.push(["res","Results"]);if(S.over){const k=["teams","res"];for(let i=tabs.length-1;i>=0;i--)if(!k.includes(tabs[i][0]))tabs.splice(i,1);if(!k.includes(TAB))TAB="teams"}
+ const tabs=[["teams","Teams"],["chat","Chat"],["mine","My squad"],["up","Upcoming sets"],["tr","Trade"],["sold","Sold"],["uns","Unsold"],["top","Top buys"]];tabs.push(["res","Results"]);if(S.over)tabs.push(["rep","Report card"],["sim","Season"]);if(S.over){const k=["teams","res","rep","sim"];for(let i=tabs.length-1;i>=0;i--)if(!k.includes(tabs[i][0]))tabs.splice(i,1);if(!k.includes(TAB))TAB="teams"}
  if(TAB=="chat")window.CR=CHAT.length;const unread=CHAT.slice(window.CR||0).filter(c=>!c.sys).length;
  $("tbody").hidden=TAB=="chat";$("chatpane").hidden=TAB!="chat";
  const tbh=tabs.map(t=>`<button class="${TAB==t[0]?"on":""}" onclick="TAB='${t[0]}';view()">${t[0]=="teams"?t[1]+" ("+S.teams.filter(x=>S.humans[x.i]||aiOn()).length+")":t[0]=="mine"&&ME>=0&&S.teams[ME]?t[1]+" ("+S.teams[ME].sq.length+")":t[0]=="chat"&&unread?t[1]+" ("+unread+")":t[0]=="tr"&&(S.trs||[]).some(o=>o.to==ME)?t[1]+" ("+(S.trs||[]).filter(o=>o.to==ME).length+")":t[1]}</button>`).join("");if(tbh!==LTBH){LTBH=tbh;$("tb").innerHTML=tbh}
@@ -1200,7 +1259,7 @@ function view(lt){if(!S)return;hm();if(!HOST&&ME>=0&&JOINED&&!(S.hid&&S.hid[ME]=
  if(TAB=="sold")h=`<div class="list">${S.sold.slice().reverse().map(s=>`<div class="it"><span>${esc(POOL[s.id].n)}</span><span>${TM[s.t][0]} · <span class="cr">${cr(s.pr)}</span></span></div>`).join("")||"Nothing sold yet"}</div>`;
  if(TAB=="uns")h=`<div style="color:var(--mu);margin-bottom:6px">Players who received no bids <span class="chip">${S.uns.length}</span></div><div class="list">${S.uns.slice().reverse().map(i=>`<div class="it"><span>${esc(POOL[i].n)} <span class="chip">${RN[POOL[i].r]}</span>${POOL[i].os?'<span class="chip">OS</span>':""}</span><span style="color:var(--mu)">Base <span class="cr">${cr(bs(i))}</span></span></div>`).join("")||"No unsold players yet"}</div>`;
  if(TAB=="top"){const tp=S.sold.slice().sort((a,b)=>b.pr-a.pr).slice(0,10);h=`<div style="color:var(--mu);margin-bottom:6px">Most expensive buys of the auction</div><div class="list">${tp.map((x,i)=>`<div class="it"><span><b style="color:var(--ac)">${["#1","#2","#3"][i]||"#"+(i+1)}</b> ${esc(POOL[x.id].n)} <span class="chip">${RN[POOL[x.id].r]}</span>${POOL[x.id].os?'<span class="chip">OS</span>':""}</span><span><span class="chip" style="background:${TM[x.t][2]}">${TM[x.t][0]}</span><span class="cr">${cr(x.pr)}</span></span></div>`).join("")||"Nothing sold yet"}</div>`}
-if(TAB=="tr")h=trHtml();if(TAB=="res")h=resHtml();const key=TAB+"|"+h.replace(/ value="[^"]*"/g,"");if(key!==window.LK){const ol=$("tbody").querySelector(".list"),ost=ol&&window.LTB==TAB?ol.scrollTop:0;$("tbody").innerHTML=h;window.LTB=TAB;window.LK=key;const nl=$("tbody").querySelector(".list");if(nl&&ost)nl.scrollTop=ost}}chatDraw();rtmDraw()}
+if(TAB=="tr")h=trHtml();if(TAB=="res")h=resHtml();if(TAB=="rep")h=repHtml();if(TAB=="sim")h=simHtml();const key=TAB+"|"+h.replace(/ value="[^"]*"/g,"");if(key!==window.LK){const ol=$("tbody").querySelector(".list"),ost=ol&&window.LTB==TAB?ol.scrollTop:0;$("tbody").innerHTML=h;window.LTB=TAB;window.LK=key;const nl=$("tbody").querySelector(".list");if(nl&&ost)nl.scrollTop=ost}}chatDraw();rtmDraw()}
 // ---- sign-in + private progress (data/users/<id>/ is private to each person) ----
 let AUTH={id:null,name:"",email:"",db:null,ok:0},RES={game:null,seat:null},SAVET=null,LASTSAVE="",LASTW=0;
 const tmo=(ms)=>new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),ms));
@@ -1349,14 +1408,14 @@ function mpRetHtml(){if(CFG.rm!="custom"||ME==null||ME<0||!S||S.ph!="lobby"||!TM
  <div style="color:var(--mu);margin:6px 0">Only you can change your team's retentions, and only before the host starts. Capped slabs by pick order: 18, 14, 11, 18, 14 Cr; first 2 uncapped 4 Cr each; a 3rd uncapped counts as capped. Unticked players go into the auction.</div>
  ${MPMSG?`<div style="color:var(--rd);margin-bottom:6px">${esc(MPMSG)}</div>`:""}
  <div class="rt">${L.map(p=>{const on=k.includes(p.id);return`<label class="it" style="cursor:pointer;color:var(--tx);font-size:14px;margin:0"><span><input type="checkbox" style="width:auto;margin-right:8px" ${on?"checked":""} ${sub?"disabled":""} onchange="mpTog(${p.id})">${pn(p)} <span class="chip">${RN[p.r]}</span>${p.u?'<span class="chip">Uncapped</span>':'<span class="chip">Capped</span>'}${p.os?'<span class="chip">OS</span>':""}</span><span class="cr">${on?cr(m[p.id]):""}</span></label>`}).join("")}</div><div class="row" style="margin-top:8px"><button class="p" onclick="rsToggle()">${sub?"Submitted ✓ · tap to edit":"Submit retentions"}</button><span style="color:var(--mu)">${sub?"Your retentions are locked in. Tap to edit again.":"Submit when you are done so the host knows you are ready."}</span></div></div>`}
-const RMN={official:"Official IPL list",custom:"Custom - everyone picks",zero:"0 retentions"};
+const RMN={official:"Mini auction",custom:"Retention mode - everyone picks",zero:"Mega auction"};
 function mpSetRM(m){if(!HOST||!S||S.ph!="lobby")return;S.rsub={};S.ai=false;S.open=[];CFG.rm=m;CFG.rmsg="";bc()}
 function mpSetAI(){if(!HOST||!S||S.ph!="lobby")return;S.ai=true;bc()}
 function mpSetSub(m){if(!HOST||!S||S.ph!="lobby")return;S.rsub={};CFG.rm=m;CFG.rmsg="";bc()}
 function mpSetDiff(d){if(!HOST||!S||S.ph!="lobby")return;CFG.diff=S.diff=d;bc()}
 function mpModeHtml(){if(!S||S.ph!="lobby")return"";const m=CFG.rm,ai=!!S.ai,c=m=="custom",z=m=="zero";
  const info=c?"Each player chooses their own team's retentions below before you start."+(ai?" AI teams keep their best players within the same limits.":""):z?"No retentions: every team starts with a full ₹120 Cr purse and an empty squad, and all players go to auction.":"Every team starts with its official retained squad and purse.";
- if(!ADM())return`<div class="card"><span class="chip">${ai?"Friends + AI · ":"Retentions: "}${z?"0 retentions (full purse)":c?"Custom - pick your own":"Official IPL list"}</span></div>`;
+ if(!ADM())return`<div class="card"><span class="chip">${ai?"Friends + AI · ":"Mode: "}${z?"Mega auction (full purse)":c?"Retention mode - pick your own":"Mini auction"}</span></div>`;
  const row=(fn,on)=>Object.keys(RMN).map(k=>`<button class="${on&&m==k?"on":""}" onclick="${fn}('${k}')">${RMN[k]}</button>`).join("");
  return`<div class="card"><div class="sec">Retentions</div><div class="seg">${row("mpSetRM",!ai)}<button class="${ai?"on":""}" onclick="mpSetAI()">Friends + AI</button></div>${ai?`<div style="margin-top:10px;padding:10px;border:1px dashed #7c5cff;border-radius:12px"><div style="color:var(--mu);margin-bottom:8px">When you start, the AI runs every team nobody has taken. If a friend arrives late, tap <b>Remove AI</b> on a team so they can join it.</div><label>Retentions</label><div class="seg">${row("mpSetSub",true)}</div><label style="margin-top:8px">AI difficulty</label>${seg([["Easy","Easy"],["Medium","Medium"],["Hard","Hard"],["Expert","Expert"]],S.diff,"mpSetDiff")}</div>`:""}${c?`<div style="margin-top:8px"><span class="chip" style="${rsCount()>=TM.length?"border-color:#22c55e;color:#22c55e":""}">Retentions submitted: <b>${rsCount()}/${TM.length}</b> teams</span></div>`:""}<div style="color:var(--mu);margin-top:8px">${info}</div></div>`}
 function drawRet(){const e=$("hret")||$("gret");if(e)e.innerHTML=mpModeHtml()+mpRetHtml()}
