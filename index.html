@@ -850,13 +850,13 @@ function connUpdate(){const e=$("conn");if(!e)return;const sil=Date.now()-LSR;
  if(HOST||sil<4500||!S||S.over||S.ph!="lobby"){e.innerHTML="";e.style.display="none";return}
  e.style.display="block";
  e.innerHTML="Connection to host lost — reconnecting…"}
-function wdTick(){connUpdate();
+function wdTick(){connUpdate();return; /* takeover disabled */
  if(HOST||SRVM||!S||!JOINED||ME==null||ME<0||PICK||AWAY||S.over||S.ph=="lobby"||S.ph=="end"||!ROOM)return;
- const sil=Date.now()-Math.max(LSR,window.LVIS||0);if(document.hidden||sil<12000)return;
+ const sil=Date.now()-Math.max(LSR,window.LVIS||0);if(document.hidden||sil<5000)return;
  const on=S.on||{};
  const cand=coOrder(S).filter(t=>t!=S.co&&S.hid&&S.hid[t]&&(on[t]||t==ME));
  const r=cand.indexOf(ME);if(r<0)return;
- if(sil>=12000+r*4000)takeover()}
+ if(sil>=5000+r*2000)takeover()}
 function startWD(){clearInterval(WD);LSR=Date.now();WD=setInterval(wdTick,1000)}
 function mirrorSave(force){if(HOST||!S||ME==null||ME<0||PICK||S.ph=="lobby")return;if(!force&&Date.now()-LMS<3000)return;LMS=Date.now();
  const c={...S};delete c.on;delete c.act;const js=JSON.stringify(c);if(js.length>240000)return;
@@ -906,7 +906,7 @@ function pickQ(from,ex){const o=ownedSet();for(let k=from;k<S.sets.length;k++){c
 let LTK=0;
 function stopTicker(){if(window.TKW){try{window.TKW.terminate()}catch(e){}window.TKW=null}}
 function startTicker(){stopTicker();LTK=0;try{const w=new Worker(URL.createObjectURL(new Blob(["setInterval(function(){postMessage(1)},1000)"],{type:"text/javascript"})));w.onmessage=safeTick;w.onerror=()=>{stopTicker();clearInterval(TICK);TICK=setInterval(safeTick,1000)};window.TKW=w;return 0}catch(e){}return setInterval(safeTick,1000)}
-function safeTick(){const now=Date.now();let n=LTK?Math.round((now-LTK)/1000):1;LTK=now;n=Math.max(1,Math.min(2,n));
+function safeTick(){const now=Date.now();let n=LTK?Math.round((now-LTK)/1000):1;LTK=now;n=Math.max(1,Math.min(30,n));
  for(let i=0;i<n;i++){try{tick()}catch(e){console.error("tick",e)}}try{watchdog()}catch(e){console.error("watchdog",e)}}
 function forceAccEnd(){if(!S)return;S.ac=null;S.ph="gap";bc();setTimeout(next,500)}
 function watchdog(){if(!HOST||!S||S.over||S.paused)return;const ph=S.ph;
@@ -1395,7 +1395,7 @@ async function boot(){
  if(hs&&hs.length>=4){CODE=hs.toUpperCase();await startPick();return}
  setup()}
 function resCard(){let h="";const g=RES.game,t=RES.seat;
- if(g){h+=`<div class="card"><b>Resume your saved auction</b><div style="color:var(--mu);margin:6px 0">${esc(g.sum||"")} · saved ${new Date(g.at).toLocaleString()}</div>${g.mode=="multi"?'<div style="color:var(--mu);font-size:12px;margin-bottom:6px">If this room is still running, use “Rejoin room” instead. It keeps all progress and gives you control back.</div>':""}<div class="row"><button class="p" onclick="resumeGame()">Resume (starts paused)</button><button onclick="discardGame()">Discard</button></div></div>`}
+ if(g){h+=`<div class="card"><b>Resume your saved auction</b><div style="color:var(--mu);margin:6px 0">${esc(g.sum||"")} · saved ${new Date(g.at).toLocaleString()}</div>${g.mode=="multi"?'<div style="color:var(--mu);font-size:12px;margin-bottom:6px">If this room is still running, use “Rejoin room” instead. It keeps all progress and gives you control back.</div>':""}<div class="row"><button class="p" onclick="resumeGame()">Resume</button><button onclick="discardGame()">Discard</button></div></div>`}
  if(t&&t.code){h+=`<div class="card"><b>↩ Rejoin your room</b><div style="color:var(--mu);margin:6px 0">Room ${esc(t.code)} · ${esc((TM[t.team]||[])[1]||"")}</div><div class="row"><button class="p" onclick="rejoinSeat()">Rejoin room</button><button onclick="forgetSeat()">Forget</button></div></div>`}
  return h}
 async function refreshRes(){if(S||!AUTH.ok)return;const [g,t]=await Promise.all([dget("game"),dget("seat")]);RES.game=g&&!g.over?g:null;RES.seat=t||null;if(!S&&$("nm")&&!PICK)setup()}
@@ -1414,10 +1414,10 @@ async function doSave(){
 async function resumeGame(){
  const g=RES.game;if(!g)return;let st;try{st=JSON.parse(g.s)}catch(e){return}
  S=st;S.rst=Date.now();try{scrubQ()}catch(e){}CFG.mode=g.mode;HOST=true;ME=+g.me;CFG.team=ME;CODE=g.code||"";CFG.timer=S.tm||10;CFG.diff=S.diff||CFG.diff;resetChat();AWAY=false;
- S.paused=true;S.hid=S.hid||{};S.hid[ME]=MYID;S.kicked=S.kicked||[];S.ep=(S.ep||0)+1;S.eid=MYID;if(CFG.mode=="multi"&&S.ht!=null&&ME!=S.ht)S.co=ME;else S.co=null;
+ S.paused=false;S.hid=S.hid||{};S.hid[ME]=MYID;S.kicked=S.kicked||[];S.ep=(S.ep||0)+1;S.eid=MYID;S.co=null;
  clearInterval(TICK);TICK=startTicker();
  if(CFG.mode=="multi")await openRoom();
- pL("Auction restored and paused. Press Resume when everyone is back.");
+ pL("Auction restored and running.");
  if(S.ph!="bid")next();
  bc();view()}
 // join via link: pick any free team, also mid-auction
@@ -1502,6 +1502,9 @@ if(typeof E=="undefined"){
  const _end=window.endA;window.endA=function(){if(!SRVM)return _end();if(!ENDC){ENDC=1;view();setTimeout(()=>{ENDC=0;view()},4000);return}ENDC=0;try{ROOM.emit("rpc",{fn:"end",a:[]})}catch(e){}}}
 
 boot();
+(function(){let wl=null;async function req(){try{if(HOST&&S&&CFG.mode=="multi"&&S.ph!="lobby"&&!S.over&&navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",function(){wl=null})}}catch(e){}}
+setInterval(req,5000);document.addEventListener("visibilitychange",function(){if(!document.hidden)req()});
+addEventListener("beforeunload",function(e){if(HOST&&S&&CFG.mode=="multi"&&S.ph!="lobby"&&!S.over){e.preventDefault();e.returnValue=""}})})();
 let MPMSG="";
 function mpTog(id){if(!S||S.ph!="lobby"||ME<0||(S.rsub&&S.rsub[ME]))return;const p=POOL[id];if(tIdx(p)!=ME)return;const L=kl(ME).slice();MPMSG="";
  if(L.includes(id))L.splice(L.indexOf(id),1);
