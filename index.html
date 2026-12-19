@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="default"><head><meta charset="utf-8"><title>IPL Auction Simulator</title>
 <meta name="claude:search" content="IPL mega auction simulator game. Configure purse, retentions and AI difficulty, bid against AI franchises or friends in a room, browse set-wise upcoming players, and chat. Similar to cricket auction games.">
-<script>window.IPL_SRV="";</script>
+<script>window.IPL_SRV=(location.protocol=="https:"?"wss://":"ws://")+location.host;</script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <style>
@@ -516,7 +516,7 @@ const $=id=>document.getElementById(id),cr=n=>n.toFixed(2)+" Cr";
 const inc=b=>b<.995?.05:b<1.995?.1:b<4.995?.2:.25;
 const CAP=[18,14,11,18,14];
 let HB=null,AWAY=false,EXP=-1,LAH="",LTBH="";
-let LFN=-1,LFP="",LFC=-1,SRVM=0,E_ROOM=(typeof E!="undefined"&&E.room)||null;const SRVURL=typeof E!="undefined"?"":(window.IPL_SRV||"");const ADM=()=>(HOST&&!(S&&S.acting&&ME!==S.ht))||(SRVM&&!!S&&!!S.hid&&S.hid[S.ht]===MYID);
+let LFN=-1,LFP="",LFC=-1,SRVM=0,E_ROOM=(typeof E!="undefined"&&E.room)||null;const SRVURL=typeof E!="undefined"?"":(window.IPL_SRV||"");const ADM=()=>(HOST&&!(S&&S.acting&&ME!==S.ht))||(SRVM&&!!S&&!!S.hid&&S.hid[S.ht]===MYID)||(SRVM&&!!window.CHOST);
 let SND=1,AC=null,ENDC=0,LH="",LM="",LC="";
 // all sounds are synthesised here: gavel knocks, bid chime, countdown wood block, sold fanfare
 let AOUT=null;
@@ -592,7 +592,8 @@ function setup(){
    <div><label>Bid timer</label>${seg([5,10,15,20,25].map(x=>[x,x+"s"]),CFG.timer,"setTimer")}</div>
    <div><label>AI difficulty</label>${seg([["Easy","Easy"],["Medium","Medium"],["Hard","Hard"],["Expert","Expert"]],CFG.diff,"setDiff")}</div>
   </div>
-  <div class="sec" style="margin-top:14px"><span class="n">3</span>Pick your franchise</div>
+  ${CFG.mode=="multi"&&SRVURL?`<div class="opts" style="margin-top:12px"><div class="opt ${CFG.hostOnly?"on":""}" onclick="CFG.hostOnly=!CFG.hostOnly;rd()"><div><b>Co-host only (bot runs the auction)</b><small>${CFG.hostOnly?"You manage the room (pause, timer, kick, end) but take no team. The bot host keeps it running even if you leave.":"Tap to manage the room without taking a team. The bot host runs the auction either way."}</small></div></div></div>`:""}
+  <div class="sec" style="margin-top:14px"><span class="n">3</span>${CFG.hostOnly&&CFG.mode=="multi"&&SRVURL?"Franchise (not used)":"Pick your franchise"}</div>
   <div class="teams">${TM.map((t,i)=>`<div class="t ${i==CFG.team?"on":""}" style="--tc:${t[2]}" onclick="CFG.team=${i};rd()">${lgo(i)}<b>${t[0]}</b><span>${t[1]}</span></div>`).join("")}</div>
   <div class="pickinfo" style="--tc:${T[2]}">${lgo(CFG.team,"sm")}<span><b>${T[1]}</b> · AI style: ${STR[T[0]]}</span></div>
  </div>
@@ -746,7 +747,7 @@ async function go(){
  sv();if(!okName("nmErr"))return;ME=CFG.team;AWAY=false;saveProfile();if(CFG.mode=="multi"){CFG.rm="official";CFG.keepL={}}
  const nm=CFG.name.trim().slice(0,16);
  if(CFG.mode=="solo"){HOST=true;S=newState({[ME]:nm});S.ht=ME;S.jo=[ME];S.hid={[ME]:MYID};start();return}
- if(SRVURL){await srvCreate(nm);return}
+ if(SRVURL){if(CFG.hostOnly)ME=-1;await srvCreate(nm);return}
  HOST=true;CODE=Math.random().toString(36).slice(2,8).toUpperCase();S=newState({[ME]:nm});S.ht=ME;S.jo=[ME];S.hid={[ME]:MYID};S.ph="lobby";ROOM=null;ROOMTRY=0;ROOMAT=Date.now();window.PR=null;lobby();await openRoom();ROOMTRY=1;roomStat();bc();
 }
 // ---- Free multiplayer transport for self-hosted use (PeerJS / WebRTC). Same emit/on/leave API as the Claude room. ----
@@ -873,7 +874,7 @@ function lobby(){
  $("app").innerHTML=`<div class="card"><div class="row"><div>Room code <span class="big" style="color:var(--ac)">${CODE}</span></div><div class="sp"></div><button class="p" id="st">Start auction</button></div>
  <div style="margin-top:8px;display:${web?"flex":"none"}" class="row"><input id="lk" readonly value="${esc(link)}" style="flex:1;min-width:200px"><button id="cp">Copy link</button></div>
  ${web?"":`<div style="margin-top:8px">Friends open this same game file in their browser and enter the code under <b>Join a room by code</b>.</div>`}
-  <div style="color:var(--mu);margin-top:6px">Only players bid, unless you choose Friends + AI below. You can start alone.</div><div id="rst" style="margin-top:6px;font-weight:700"></div></div>
+  <div style="color:var(--mu);margin-top:6px">Only players bid, unless you choose Friends + AI below. You can start alone.${S&&S.bot?" 🤖 The bot host runs this room and keeps it going even if you leave.":""}</div><div id="rst" style="margin-top:6px;font-weight:700"></div></div>
  <div id="hret"></div>${lobTabs()}`;
  hm();$("st").onclick=start;$("cp").onclick=()=>{$("lk").select();try{navigator.clipboard.writeText(link)}catch(e){document.execCommand("copy")}};
  chatInit();lobbyList();drawRet();roomStat();
@@ -928,7 +929,7 @@ function next0(){WC={};
 function nextBid(){return S.by<0?bs(S.cur):+(S.bid+inc(S.bid)).toFixed(2)}
 function canBid(ti,amt){if(ti<0||!S.teams[ti])return false;const t=S.teams[ti],p=POOL[S.cur];if(S.ph!="bid"||S.paused||S.by==ti)return false;if(t.purse<amt)return false;if(t.sq.length>=25)return false;if(p.os&&t.sq.filter(x=>POOL[x.id].os).length>=8)return false;
  const need=Math.max(0,18-t.sq.length-1);return t.purse-amt>=need*.3}
-function bid(ti,fromNet){if(!HOST){if(ROOM){ROOM.emit("bid",{team:ti,a:nextBid()});const b=document.querySelector("#auc button.gr");if(b){b.disabled=true;setTimeout(()=>{if(b.isConnected)b.disabled=false},700)}}return}
+function bid(ti,fromNet){if(!HOST){if(ROOM){ROOM.emit("bid",{team:ti,a:nextBid()});const b=document.querySelector("#auc button.gr");if(b){b.disabled=true;setTimeout(()=>{if(b.isConnected)b.disabled=false},SRVM?400:700)}}return}
  if(!S.humans[ti]&&fromNet)return;const a=nextBid();if(!canBid(ti,a))return;
  S.bid=a;S.by=ti;S.t=S.tm;S.hist.unshift(TM[ti][0]+" "+cr(a));S.first=0;pL(TM[ti][1]+" bid "+cr(a)+" for "+POOL[S.cur].n);bc(2);}
 let WC={};
@@ -1439,7 +1440,7 @@ function joinPage(){
  ${ROOM&&ROOM.stat&&!GOT?`<div style="color:var(--mu);font-size:12px;margin-top:6px">${esc(ROOM.stat)}</div>`:""}
  ${!GOT&&window.HAWAY?`<div class="card" style="margin-top:10px;border-color:var(--ac)"><b>Host seems to be away</b><div style="color:var(--mu);margin:4px 0 8px">Nobody has answered for a while. You can start this room yourself with the same code and link: friends who open it will join you, and the original host can still rejoin.</div><button class="p" onclick="hostHere()">Host this room myself</button></div>`:""}
  ${GOT&&!free.length?'<div style="color:var(--mu);margin-top:8px">${S.ai?"Every team is held by a player or the AI. Ask the host to tap Remove AI in the Teams tab, or spectate.":"All teams are taken. Wait for the host to free one or spectate."}</div>':""}
- <div class="row" style="margin-top:10px"><button class="p" id="jBtn" ${(!GOT||free.length||mine!=null)&&(CFG.name||"").trim()?"":"disabled"} onclick="doJoin()">${mine!=null?"Continue as ":"Join as "}${TM[CFG.team]&&(!GOT||free.length||mine!=null)?esc(TM[CFG.team][1]):"…"}</button><button onclick="doSpec()">Spectate only</button><span class="sp"></span><button onclick="ownGame()">Set up my own auction</button></div></div>`;
+ <div class="row" style="margin-top:10px"><button class="p" id="jBtn" ${(!GOT||free.length||mine!=null)&&(CFG.name||"").trim()?"":"disabled"} onclick="doJoin()">${mine!=null?"Continue as ":"Join as "}${TM[CFG.team]&&(!GOT||free.length||mine!=null)?esc(TM[CFG.team][1]):"…"}</button>${window.CHOST?'<button class="p" onclick="cohostEnter()">Resume as co-host</button>':""}<button onclick="doSpec()">Spectate only</button><span class="sp"></span><button onclick="ownGame()">Set up my own auction</button></div></div>`;
  if(typing){const n=$("jnm");n.focus();n.setSelectionRange(caret,caret)}
 }
 async function startPick(){resetChat();
@@ -1466,7 +1467,8 @@ function doJoin(){
  const send=()=>{try{ROOM.emit("join",{team:ME,name:CFG.name.trim().slice(0,16)})}catch(e){}};send();
  $("app").innerHTML=w?`<div class="card">Host not online yet. You will join as <b>${esc(TM[ME][1])}</b> automatically as soon as the host opens room <b>${esc(CODE)}</b>. Keep this page open.<div style="margin-top:8px"><button onclick="rejoinPick()">Cancel</button></div></div>`:`<div class="card">Joining as <b>${esc(TM[ME][1])}</b>…</div>`;
  clearInterval(JT);JT=setInterval(()=>{if(!JOINING){clearInterval(JT);return}if(w&&!GOT){peek();if(++k%2==0)send();if(Date.now()-t0>=1800000&&!$("hhx")){const c=document.querySelector("#app .card");if(c)c.insertAdjacentHTML("beforeend",'<div id="hhx" style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><b>Host seems to be away</b><div style="color:var(--mu);margin:4px 0 8px">Nobody has answered for 30 minutes. You can start this room yourself with the same code and link; friends who open it will join you.</div><button class="p" onclick="hostHere()">Host this room myself</button></div>')}return}if(w){w=false;n=0}n++;if(n<4)send();else{clearInterval(JT);JOINING=0;PICK=1;ME=-1;PMSG="That team is no longer available. Please pick another.";joinPage();peek();PK=setInterval(()=>{if(!PICK){clearInterval(PK);return}peek()},2500)}},1500)}
-function chkJoin(){if(S.hid&&S.hid[ME]===MYID){JOINING=0;JOINED=1;clearInterval(JT);startHB();dset("seat",{code:CODE,team:ME,name:CFG.name,at:Date.now()});if(S.ph=="lobby"){if(ADM())lobby();else lobbyJoin()}else view()}}
+function chkJoin(){if(SRVM&&window.CHOST&&(ME==null||ME<0)){JOINING=0;JOINED=1;clearInterval(JT);if(S.ph=="lobby")lobby();else view();return}
+ if(S.hid&&S.hid[ME]===MYID){JOINING=0;JOINED=1;clearInterval(JT);startHB();dset("seat",{code:CODE,team:ME,name:CFG.name,at:Date.now()});if(S.ph=="lobby"){if(ADM())lobby();else lobbyJoin()}else view()}}
 function doSpec(){
  nmv();if(!okName("jnmErr"))return;PICK=0;JOINING=0;JOINED=0;ME=-1;clearInterval(PK);
  try{ROOM.emit("join",{spec:1,id:MYID,name:CFG.name.trim().slice(0,16)})}catch(e){}
@@ -1485,18 +1487,21 @@ function wsRoom(code,uid){
  const base=SRVURL.replace(/\/$/,""),C=String(code).toUpperCase();
  function open(){if(closed)return;
   ws=new WebSocket(base+"/ws/"+C);
-  ws.onopen=()=>{retry=0;R.stat="Connected";ws.send(JSON.stringify({t:"hello",d:{uid}}));q.splice(0).forEach(m=>ws.send(m));if(R.onUp)R.onUp()};
-  ws.onmessage=e=>{try{const m=JSON.parse(e.data);deliver(m.t,m.d,m.by)}catch(x){}};
+  ws.onopen=()=>{retry=0;R.stat="Connected";ws.send(JSON.stringify({t:"hello",d:{uid,key:hkGet(C)}}));q.splice(0).forEach(m=>ws.send(m));if(R.onUp)R.onUp()};
+  ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.t=="role"){const was=!!window.CHOST;window.CHOST=!!(m.d&&m.d.adm);if(was!=window.CHOST&&S&&!PICK&&!JOINING){try{view()}catch(x){}}if(PICK&&window.CHOST)try{joinPage()}catch(x){}return}if(m.t=="deny"){try{alert("Only the co-host can do that.")}catch(x){}return}deliver(m.t,m.d,m.by)}catch(x){}};
   ws.onclose=ev=>{if(closed)return;if(ev.code==4001){watch();return}setTimeout(open,Math.min(8000,1000*++retry))};
   ws.onerror=()=>{}}
  function watch(){R.stat="Room is full: watching live (view only)";const go=async()=>{try{const r=await fetch(base.replace(/^ws/,"http")+"/snap/"+C);if(r.ok){const d=await r.json();if(d)deliver("state",d,"srv")}}catch(e){}};go();poll=setInterval(go,2000)}
  open();return R}
+function hkGet(c){try{return localStorage.getItem("iplauc:hk:"+String(c).toUpperCase())||""}catch(e){return""}}
+function hkNew(c){const a=new Uint8Array(24);(window.crypto||{getRandomValues:x=>x.forEach((_,i)=>x[i]=Math.random()*256)}).getRandomValues(a);const k=Array.from(a,b=>b.toString(16).padStart(2,"0")).join("");try{localStorage.setItem("iplauc:hk:"+String(c).toUpperCase(),k)}catch(e){}return k}
 async function srvCreate(nm){
- HOST=false;SRVM=1;CODE=Math.random().toString(36).slice(2,8).toUpperCase();S=null;GOT=0;JOINED=0;JOINING=1;PICK=0;
+ HOST=false;SRVM=1;CODE=Math.random().toString(36).slice(2,8).toUpperCase();S=null;GOT=0;JOINED=0;JOINING=1;PICK=0;window.CHOST=false;const HK=hkNew(CODE);
  $("app").innerHTML='<div class="card">Creating your room…</div>';
  await openRoom();
- const mk=()=>{try{ROOM.emit("create",{cfg:{timer:CFG.timer,purse:CFG.purse,diff:CFG.diff},team:ME,name:nm})}catch(e){}};
+ const mk=()=>{try{ROOM.emit("create",{cfg:{timer:CFG.timer,purse:CFG.purse,diff:CFG.diff},team:CFG.hostOnly?-1:ME,name:nm,key:HK})}catch(e){}};
  mk();const iv=setInterval(()=>{if(GOT||!ROOM||!SRVM)clearInterval(iv);else mk()},2000)}
+function cohostEnter(){if(!window.CHOST||!S)return;PICK=0;JOINED=1;JOINING=0;ME=-1;clearInterval(PK);dset("host",{code:CODE,at:Date.now()});S.ph=="lobby"?lobby():view()}
 if(typeof E=="undefined"){
  ["start","pz","kick","kickSpec","aiSlot","mpSetRM","mpSetAI","mpSetSub","mpSetDiff","accGo","setTm"].forEach(n=>{const f=window[n];window[n]=function(...a){if(!SRVM)return f.apply(this,a);try{ROOM.emit("rpc",{fn:n,a})}catch(e){}}});
  const _end=window.endA;window.endA=function(){if(!SRVM)return _end();if(!ENDC){ENDC=1;view();setTimeout(()=>{ENDC=0;view()},4000);return}ENDC=0;try{ROOM.emit("rpc",{fn:"end",a:[]})}catch(e){}}}
@@ -1532,5 +1537,5 @@ function mpModeHtml(){if(!S||S.ph!="lobby")return"";const m=CFG.rm,ai=!!S.ai,c=m
  const row=(fn,on)=>Object.keys(RMN).map(k=>`<button class="${on&&m==k?"on":""}" onclick="${fn}('${k}')">${RMN[k]}</button>`).join("");
  return`<div class="card"><div class="sec">Retentions</div><div class="seg">${row("mpSetRM",!ai)}<button class="${ai?"on":""}" onclick="mpSetAI()">Friends + AI</button></div>${ai?`<div style="margin-top:10px;padding:10px;border:1px dashed #7c5cff;border-radius:12px"><div style="color:var(--mu);margin-bottom:8px">When you start, the AI runs every team nobody has taken. If a friend arrives late, tap <b>Remove AI</b> on a team so they can join it.</div><label>Retentions</label><div class="seg">${row("mpSetSub",true)}</div><label style="margin-top:8px">AI difficulty</label>${seg([["Easy","Easy"],["Medium","Medium"],["Hard","Hard"],["Expert","Expert"]],S.diff,"mpSetDiff")}</div>`:""}${c?`<div style="margin-top:8px"><span class="chip" style="${rsCount()>=TM.length?"border-color:#22c55e;color:#22c55e":""}">Retentions submitted: <b>${rsCount()}/${TM.length}</b> teams</span></div>`:""}<div style="color:var(--mu);margin-top:8px">${info}</div></div>`}
 function drawRet(){const e=$("hret")||$("gret");if(e)e.innerHTML=mpModeHtml()+mpRetHtml()}
-function lobbyJoin(){hm();$("app").innerHTML=`<div class="card">Joined room <b>${esc(CODE)}</b>. Waiting for the host to start… ${ME>=0?"(you control "+esc(TM[ME][1])+")":"(spectating)"}</div><div id="gret"></div>${lobTabs()}`;chatInit();lobbyList();drawRet()}
+function lobbyJoin(){hm();$("app").innerHTML=`<div class="card">Joined room <b>${esc(CODE)}</b>. Waiting for the ${S&&S.bot?"co-host":"host"} to start… ${S&&S.bot?"🤖 ":""}${ME>=0?"(you control "+esc(TM[ME][1])+")":"(spectating)"}</div><div id="gret"></div>${lobTabs()}`;chatInit();lobbyList();drawRet()}
 </script></body></html>
