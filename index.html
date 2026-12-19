@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="default"><head><meta charset="utf-8"><title>IPL Auction Simulator</title>
 <meta name="claude:search" content="IPL mega auction simulator game. Configure purse, retentions and AI difficulty, bid against AI franchises or friends in a room, browse set-wise upcoming players, and chat. Similar to cricket auction games.">
-<script>window.IPL_SRV=(location.protocol=="https:"?"wss://":"ws://")+location.host;</script>
+<script>window.IPL_SRV="";</script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <style>
@@ -516,7 +516,7 @@ const $=id=>document.getElementById(id),cr=n=>n.toFixed(2)+" Cr";
 const inc=b=>b<.995?.05:b<1.995?.1:b<4.995?.2:.25;
 const CAP=[18,14,11,18,14];
 let HB=null,AWAY=false,EXP=-1,LAH="",LTBH="";
-let LFN=-1,LFP="",LFC=-1,SRVM=0,E_ROOM=(typeof E!="undefined"&&E.room)||null;let SRVURL=typeof E!="undefined"?"":(window.IPL_SRV||"");const SRVP=(()=>{if(!SRVURL)return Promise.resolve();return new Promise(res=>{let done=0;const f=ok=>{if(done)return;done=1;if(!ok)SRVURL="";res()};try{const w=new WebSocket(SRVURL.replace(/\/$/,"")+"/ws/PROBE");const t=setTimeout(()=>{try{w.close()}catch(e){}f(0)},5000);w.onopen=()=>{clearTimeout(t);try{w.close()}catch(e){}f(1)};w.onerror=()=>{clearTimeout(t);f(0)};w.onclose=()=>{clearTimeout(t);f(0)}}catch(e){f(0)}})})();const ADM=()=>(HOST&&!(S&&S.acting&&ME!==S.ht))||(SRVM&&!!S&&!!S.hid&&S.hid[S.ht]===MYID)||(SRVM&&!!window.CHOST);
+let LFN=-1,LFP="",LFC=-1,SRVM=0,E_ROOM=(typeof E!="undefined"&&E.room)||null;const SRVURL=typeof E!="undefined"?"":(window.IPL_SRV||"");const ADM=()=>(HOST&&!(S&&S.acting&&ME!==S.ht))||(SRVM&&!!S&&!!S.hid&&S.hid[S.ht]===MYID)||(SRVM&&!!window.CHOST);
 let SND=1,AC=null,ENDC=0,LH="",LM="",LC="";
 // all sounds are synthesised here: gavel knocks, bid chime, countdown wood block, sold fanfare
 let AOUT=null;
@@ -747,7 +747,6 @@ async function go(){
  sv();if(!okName("nmErr"))return;ME=CFG.team;AWAY=false;saveProfile();if(CFG.mode=="multi"){CFG.rm="official";CFG.keepL={}}
  const nm=CFG.name.trim().slice(0,16);
  if(CFG.mode=="solo"){HOST=true;S=newState({[ME]:nm});S.ht=ME;S.jo=[ME];S.hid={[ME]:MYID};start();return}
- await SRVP;
  if(SRVURL){if(CFG.hostOnly)ME=-1;await srvCreate(nm);return}
  HOST=true;CODE=Math.random().toString(36).slice(2,8).toUpperCase();S=newState({[ME]:nm});S.ht=ME;S.jo=[ME];S.hid={[ME]:MYID};S.ph="lobby";ROOM=null;ROOMTRY=0;ROOMAT=Date.now();window.PR=null;lobby();await openRoom();ROOMTRY=1;roomStat();bc();
 }
@@ -796,7 +795,7 @@ function peerRoom(code,uid){
  return ready.then(()=>R)}
 async function openRoom(){
  HSP={};
- try{await SRVP;let r=null;try{if(typeof claude!="undefined"&&claude&&claude.use)r=await Promise.race([claude.use("room"),new Promise(f=>setTimeout(()=>f(null),5000))])}catch(e){r=null}
+ try{let r=null;try{if(typeof claude!="undefined"&&claude&&claude.use)r=await Promise.race([claude.use("room"),new Promise(f=>setTimeout(()=>f(null),5000))])}catch(e){r=null}
   if(E_ROOM){ROOM=E_ROOM}else if(SRVURL){SRVM=1;ROOM=wsRoom(CODE,MYID);ROOM.onUp=()=>{window.NPK=0;if(PICK)peek()}}else if(r){ROOM=r.join?await r.join(CODE):r}else if(window.Peer){ROOM=await peerRoom(CODE,MYID);ROOM.onUp=()=>{window.NPK=0;if(PICK)peek()}}else return;
   const RON=(t,f)=>ROOM.on(t,m=>{if(!m||typeof m!="object")return;const wrapped="topic" in m&&"peer" in m;if(wrapped&&m.sameTab)return;f(wrapped?m.data:m,wrapped?m:{})});
   RON("chat",d=>{if(!d||typeof d!="object")return;const B=(window.CRL=window.CRL||{}),k=String(d.n||"").slice(0,16),n=Date.now();if(Object.keys(B).length>500)window.CRL={};const L=(B[k]=(B[k]||[]).filter(x=>n-x<3000));if(L.length>=5)return;L.push(n);addChat(d,1)});
@@ -852,7 +851,7 @@ function connUpdate(){const e=$("conn");if(!e)return;const sil=Date.now()-LSR;
  if(HOST||sil<4500||!S||S.over||S.ph!="lobby"){e.innerHTML="";e.style.display="none";return}
  e.style.display="block";
  e.innerHTML="Connection to host lost — reconnecting…"}
-function wdTick(){connUpdate();
+function wdTick(){connUpdate();return; /* takeover disabled */
  if(HOST||SRVM||!S||!JOINED||ME==null||ME<0||PICK||AWAY||S.over||S.ph=="lobby"||S.ph=="end"||!ROOM)return;
  const sil=Date.now()-Math.max(LSR,window.LVIS||0);if(document.hidden||sil<5000)return;
  const on=S.on||{};
