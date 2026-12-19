@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="default"><head><meta charset="utf-8"><title>IPL Auction Simulator</title>
 <meta name="claude:search" content="IPL mega auction simulator game. Configure purse, retentions and AI difficulty, bid against AI franchises or friends in a room, browse set-wise upcoming players, and chat. Similar to cricket auction games.">
-<script>window.IPL_SRV="";</script>
+<script>window.IPL_SRV=(location.protocol=="https:"?"wss://":"ws://")+location.host;</script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <style>
@@ -851,7 +851,7 @@ function connUpdate(){const e=$("conn");if(!e)return;const sil=Date.now()-LSR;
  if(HOST||sil<4500||!S||S.over||S.ph!="lobby"){e.innerHTML="";e.style.display="none";return}
  e.style.display="block";
  e.innerHTML="Connection to host lost — reconnecting…"}
-function wdTick(){connUpdate();return; /* takeover disabled */
+function wdTick(){connUpdate();
  if(HOST||SRVM||!S||!JOINED||ME==null||ME<0||PICK||AWAY||S.over||S.ph=="lobby"||S.ph=="end"||!ROOM)return;
  const sil=Date.now()-Math.max(LSR,window.LVIS||0);if(document.hidden||sil<5000)return;
  const on=S.on||{};
